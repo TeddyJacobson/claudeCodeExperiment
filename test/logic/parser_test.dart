@@ -62,13 +62,5 @@ void main() {
       expectError('p)', 1);
       expectError('p # q', 2);
     });
-
-    test('multi-line input reports the line', () {
-      expect(
-        () => parsePropositions('p\n\nq &'),
-        throwsA(isA<ParseException>().having((e) => e.line, 'line', 2)),
-      );
-      expect(parsePropositions('p\n  \nq'), hasLength(2));
-    });
   });
 }

@@ -1,16 +1,18 @@
 import 'package:flutter/material.dart';
 
-import '../../logic/parse_exception.dart';
-import '../../logic/parser.dart';
 import '../../logic/truth_table.dart';
-import '../widgets/proposition_editor.dart';
+import '../models/proposition_input.dart';
+import '../utils/text_editing.dart';
+import '../widgets/proposition_card.dart';
+import '../widgets/symbol_toolbar.dart';
 import '../widgets/syntax_help_dialog.dart';
 import '../widgets/truth_table_view.dart';
 
-/// Screen where the user types propositions and sees their truth table.
+/// Screen where the user enters propositions and sees their truth table.
 ///
-/// The table is rebuilt live on every keystroke; if the input does not parse,
-/// the last error is shown under the editor instead.
+/// Each proposition lives in its own [PropositionCard]. The table is rebuilt
+/// live on every keystroke from every proposition that currently parses;
+/// invalid ones show their error in their own card and are left out.
 class TruthTableScreen extends StatefulWidget {
   const TruthTableScreen({super.key});
 
@@ -19,7 +21,12 @@ class TruthTableScreen extends StatefulWidget {
 }
 
 class _TruthTableScreenState extends State<TruthTableScreen> {
-  final _controller = TextEditingController(text: 'p -> q');
+  final List<PropositionInput> _inputs = [];
+
+  /// The proposition the symbol buttons insert into: the one most recently
+  /// focused. It stays set after focus leaves, so a button tap still knows
+  /// where to go.
+  PropositionInput? _active;
 
   /// Show a column for every intermediate sub-expression.
   bool _showSteps = true;
@@ -28,38 +35,82 @@ class _TruthTableScreenState extends State<TruthTableScreen> {
   bool _useBinary = false;
 
   TruthTable? _table;
-  String? _error;
+
+  /// Error that applies to the whole table (e.g. too many variables).
+  String? _tableError;
 
   @override
   void initState() {
     super.initState();
-    _controller.addListener(_rebuildTable);
-    _rebuildTable();
+    _addInput(text: 'p -> q', focus: false);
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    for (final input in _inputs) {
+      input.dispose();
+    }
     super.dispose();
   }
 
-  /// Parses the editor contents and recomputes [_table] / [_error].
+  /// Adds a proposition card at [index] (default: the end).
+  void _addInput({String text = '', int? index, bool focus = true}) {
+    final input = PropositionInput(text);
+    input.controller.addListener(_rebuildTable);
+    input.focusNode.addListener(() {
+      if (input.focusNode.hasFocus) _active = input;
+    });
+    _inputs.insert(index ?? _inputs.length, input);
+    _rebuildTable();
+    if (focus) {
+      // The field only exists after the next frame is built.
+      WidgetsBinding.instance
+          .addPostFrameCallback((_) => input.focusNode.requestFocus());
+    }
+  }
+
+  /// Removes [input]; the last remaining card is cleared instead.
+  void _removeInput(PropositionInput input) {
+    if (_inputs.length == 1) {
+      input.controller.clear();
+      return;
+    }
+    _inputs.remove(input);
+    if (_active == input) _active = null;
+    _rebuildTable();
+    // Dispose after the frame so the removed TextField is gone first.
+    WidgetsBinding.instance.addPostFrameCallback((_) => input.dispose());
+  }
+
+  /// Inserts [symbol] into the active proposition (or the last one).
+  void _insertSymbol(String symbol) {
+    final target = _active ?? _inputs.last;
+    target.controller.insertAtSelection(symbol);
+    target.focusNode.requestFocus();
+  }
+
+  /// Re-parses every proposition and recomputes the table.
   void _rebuildTable() {
+    for (final input in _inputs) {
+      input.parse();
+    }
+    final propositions = [
+      for (final input in _inputs)
+        if (input.expression != null) input.expression!,
+    ];
+
     TruthTable? table;
-    String? error;
-    try {
-      final propositions = parsePropositions(_controller.text);
-      if (propositions.isNotEmpty) {
+    String? tableError;
+    if (propositions.isNotEmpty) {
+      try {
         table = TruthTable.build(propositions, showSteps: _showSteps);
+      } on ArgumentError catch (e) {
+        tableError = e.message.toString();
       }
-    } on ParseException catch (e) {
-      error = e.toString();
-    } on ArgumentError catch (e) {
-      error = e.message.toString();
     }
     setState(() {
       _table = table;
-      _error = error;
+      _tableError = tableError;
     });
   }
 
@@ -82,7 +133,21 @@ class _TruthTableScreenState extends State<TruthTableScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              PropositionEditor(controller: _controller, errorText: _error),
+              _buildPropositionList(),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  FilledButton.tonalIcon(
+                    onPressed: _addInput,
+                    icon: const Icon(Icons.add),
+                    label: const Text('Add proposition'),
+                  ),
+                  SymbolToolbar(onInsert: _insertSymbol),
+                ],
+              ),
               const SizedBox(height: 8),
               _buildOptions(),
               const SizedBox(height: 8),
@@ -90,6 +155,33 @@ class _TruthTableScreenState extends State<TruthTableScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  /// The proposition cards. Capped at part of the screen height (and
+  /// scrollable) so the table always keeps room when there are many.
+  Widget _buildPropositionList() {
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.4,
+      ),
+      child: ListView.separated(
+        shrinkWrap: true,
+        itemCount: _inputs.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 8),
+        itemBuilder: (context, i) {
+          final input = _inputs[i];
+          return PropositionCard(
+            // Keyed by the input so state follows the right card on removal.
+            key: ObjectKey(input),
+            input: input,
+            number: i + 1,
+            onRemove: () => _removeInput(input),
+            // Enter adds a new proposition right below this one.
+            onSubmitted: () => _addInput(index: i + 1),
+          );
+        },
       ),
     );
   }
@@ -122,13 +214,13 @@ class _TruthTableScreenState extends State<TruthTableScreen> {
     );
   }
 
-  /// Summary chips plus the table itself, or a hint when there is nothing.
+  /// Summary chips plus the table itself, or a message when there is none.
   Widget _buildResult() {
     final table = _table;
     if (table == null) {
       return Center(
         child: Text(
-          _error == null ? 'Enter a proposition above.' : '',
+          _tableError ?? 'Enter a proposition above.',
           style: Theme.of(context).textTheme.bodyLarge,
         ),
       );
@@ -141,8 +233,11 @@ class _TruthTableScreenState extends State<TruthTableScreen> {
           runSpacing: 4,
           children: [
             for (final column in table.resultColumns)
-              Chip(label: Text('${column.header}:  '
-                  '${column.classification.label}')),
+              Chip(
+                label: Text(
+                  '${column.header}:  ${column.classification.label}',
+                ),
+              ),
           ],
         ),
         const SizedBox(height: 8),

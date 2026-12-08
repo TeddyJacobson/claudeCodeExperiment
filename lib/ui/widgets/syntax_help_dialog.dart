@@ -27,8 +27,8 @@ Future<void> showSyntaxHelp(BuildContext context) {
           children: [
             const Text(
               'Variables are names like p, q, r or p1. '
-              'Put each proposition on its own line to compare them '
-              'in one table.',
+              'Use "Add proposition" (or press Enter) to compare several '
+              'propositions in one table.',
             ),
             const SizedBox(height: 12),
             Table(

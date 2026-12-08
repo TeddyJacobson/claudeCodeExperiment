@@ -2,8 +2,11 @@ import 'package:discrete_math_solver/logic/parser.dart';
 import 'package:discrete_math_solver/logic/truth_table.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-TruthTable build(String source, {bool showSteps = true}) =>
-    TruthTable.build(parsePropositions(source), showSteps: showSteps);
+/// Builds a table from [source], one proposition per line.
+TruthTable build(String source, {bool showSteps = true}) => TruthTable.build(
+      source.split('\n').map(parseProposition).toList(),
+      showSteps: showSteps,
+    );
 
 void main() {
   test('rows start all-true and variables are sorted', () {

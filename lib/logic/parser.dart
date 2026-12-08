@@ -23,23 +23,6 @@ import 'parse_exception.dart';
 Expression parseProposition(String source) =>
     _Parser(tokenize(source)).parseAll();
 
-/// Parses every non-blank line of [source] as its own proposition.
-///
-/// Errors are reported with the line they occurred on.
-List<Expression> parsePropositions(String source) {
-  final lines = source.split('\n');
-  final result = <Expression>[];
-  for (var i = 0; i < lines.length; i++) {
-    if (lines[i].trim().isEmpty) continue;
-    try {
-      result.add(parseProposition(lines[i]));
-    } on ParseException catch (e) {
-      throw e.onLine(i);
-    }
-  }
-  return result;
-}
-
 class _Parser {
   _Parser(this._tokens);
 
