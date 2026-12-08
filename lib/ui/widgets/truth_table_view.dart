@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 
 import '../../logic/truth_table.dart';
+import '../theme/truth_colors.dart';
 import 'two_axis_scroll_view.dart';
 
 /// Renders a [TruthTable] as a grid that scrolls in both directions.
 ///
 /// Variable columns are shaded, and the columns for the propositions the
 /// user entered are highlighted so the final answer stands out from the
-/// intermediate steps.
+/// intermediate steps. True values are green and false values red (see
+/// [TruthColors]), and T/F constants in headers are coloured the same way.
 class TruthTableView extends StatelessWidget {
   const TruthTableView({
     super.key,
@@ -34,18 +36,20 @@ class TruthTableView extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final truthColors = TruthColors.of(context);
 
-    Widget cell(String text, {TextStyle? style, Color? color}) => Container(
+    Widget cell(InlineSpan content, {Color? color}) => Container(
           color: color,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           alignment: Alignment.center,
           // softWrap: false keeps long headers like "p → q" on one line.
-          child: Text(text, style: style, softWrap: false),
+          child: Text.rich(content, softWrap: false),
         );
 
     final headerStyle = theme.textTheme.titleSmall;
     final valueStyle = theme.textTheme.bodyLarge;
-    final falseStyle = valueStyle?.copyWith(color: colors.error);
+    final trueStyle = valueStyle?.copyWith(color: truthColors.trueColor);
+    final falseStyle = valueStyle?.copyWith(color: truthColors.falseColor);
 
     // Scrolls both ways so wide tables with many steps work on narrow
     // phone screens.
@@ -57,8 +61,10 @@ class TruthTableView extends StatelessWidget {
           TableRow(children: [
             for (final column in table.columns)
               cell(
-                column.header,
-                style: headerStyle,
+                truthColors.highlightConstants(
+                  column.header,
+                  style: headerStyle,
+                ),
                 color: _columnColor(colors, column.kind),
               ),
           ]),
@@ -66,8 +72,10 @@ class TruthTableView extends StatelessWidget {
             TableRow(children: [
               for (final column in table.columns)
                 cell(
-                  _format(column.values[row]),
-                  style: column.values[row] ? valueStyle : falseStyle,
+                  TextSpan(
+                    text: _format(column.values[row]),
+                    style: column.values[row] ? trueStyle : falseStyle,
+                  ),
                   color: _columnColor(colors, column.kind),
                 ),
             ]),

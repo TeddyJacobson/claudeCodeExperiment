@@ -106,8 +106,10 @@ final RegExp _identifierPart = RegExp(r'[A-Za-z0-9_]');
 /// [TokenType.endOfInput].
 ///
 /// Throws a [ParseException] on any character that is not part of the
-/// notation above.
-List<Token> tokenize(String source) {
+/// notation above, unless [lenient] is true, in which case such characters
+/// are skipped. Lenient mode is for things like syntax highlighting, which
+/// must cope with half-typed input.
+List<Token> tokenize(String source, {bool lenient = false}) {
   final tokens = <Token>[];
   var i = 0;
 
@@ -140,12 +142,31 @@ List<Token> tokenize(String source) {
       }
     }
 
-    throw ParseException('Unexpected character "$char"', column: i);
+    if (!lenient) {
+      throw ParseException('Unexpected character "$char"', column: i);
+    }
+    i++;
   }
 
   tokens.add(Token(TokenType.endOfInput, '', source.length));
   return tokens;
 }
+
+/// Where the True/False constants (`T`, `F`, `1`, `0`, `true`, ...) appear in
+/// [source], so the UI can colour them differently from variables.
+///
+/// Each record is the constant's start and end offset (end exclusive) and its
+/// value. Works on incomplete or invalid input.
+Iterable<({int start, int end, bool value})> findConstants(String source) =>
+    tokenize(source, lenient: true)
+        .where((t) =>
+            t.type == TokenType.trueConstant ||
+            t.type == TokenType.falseConstant)
+        .map((t) => (
+              start: t.offset,
+              end: t.offset + t.text.length,
+              value: t.type == TokenType.trueConstant,
+            ));
 
 /// Decides whether [word] is a keyword, a constant or a variable name.
 TokenType _classifyWord(String word) {

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../logic/truth_table.dart';
 import '../models/proposition_input.dart';
+import '../theme/truth_colors.dart';
 import '../utils/text_editing.dart';
 import '../widgets/proposition_field.dart';
 import '../widgets/symbol_toolbar.dart';
@@ -234,8 +235,11 @@ class _TruthTableScreenState extends State<TruthTableScreen> {
           children: [
             for (final column in table.resultColumns)
               Chip(
-                label: Text(
-                  '${column.header}:  ${column.classification.label}',
+                // Constants in the proposition keep their T/F colours.
+                label: Text.rich(
+                  TruthColors.of(context).highlightConstants(
+                    '${column.header}:  ${column.classification.label}',
+                  ),
                 ),
               ),
           ],

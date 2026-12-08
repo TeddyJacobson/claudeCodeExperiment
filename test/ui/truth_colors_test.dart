@@ -1,0 +1,70 @@
+import 'package:discrete_math_solver/main.dart';
+import 'package:discrete_math_solver/ui/theme/truth_colors.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// Colour of the span covering [text] inside [span], or null if none.
+Color? colorOf(InlineSpan span, String text) {
+  Color? found;
+  span.visitChildren((child) {
+    if (child is TextSpan && child.text == text) {
+      found = child.style?.color;
+      return false;
+    }
+    return true;
+  });
+  return found;
+}
+
+void main() {
+  late TruthColors colors;
+
+  Future<void> pumpApp(WidgetTester tester) async {
+    await tester.pumpWidget(const DiscreteMathApp());
+    colors = TruthColors.of(tester.element(find.byType(Scaffold)));
+  }
+
+  testWidgets('proposition fields colour T green and F red', (tester) async {
+    await pumpApp(tester);
+    await tester.enterText(find.byType(TextField), 'T & p | F');
+    await tester.pump();
+
+    final field = tester.widget<EditableText>(find.byType(EditableText));
+    final span = field.controller.buildTextSpan(
+      context: tester.element(find.byType(EditableText)),
+      withComposing: false,
+    );
+    expect(colorOf(span, 'T'), colors.trueColor);
+    expect(colorOf(span, 'F'), colors.falseColor);
+    expect(colorOf(span, ' & p | '), isNull);
+  });
+
+  testWidgets('T and F symbol buttons are coloured', (tester) async {
+    await pumpApp(tester);
+    Text button(String symbol) => tester.widget<Text>(find.descendant(
+          of: find.widgetWithText(OutlinedButton, symbol),
+          matching: find.byType(Text),
+        ));
+    expect(colorOf(button('T').textSpan!, 'T'), colors.trueColor);
+    expect(colorOf(button('F').textSpan!, 'F'), colors.falseColor);
+    expect(colorOf(button('∧').textSpan!, '∧'), isNull);
+  });
+
+  testWidgets('table shows true values green and false values red',
+      (tester) async {
+    await pumpApp(tester);
+    final cells = tester
+        .widgetList<Text>(find.descendant(
+          of: find.byType(Table),
+          matching: find.byType(Text),
+        ))
+        .map((t) => t.textSpan!)
+        .toList();
+    final trueCells = cells.where((s) => s.toPlainText() == 'T');
+    final falseCells = cells.where((s) => s.toPlainText() == 'F');
+    expect(trueCells, isNotEmpty);
+    expect(falseCells, isNotEmpty);
+    expect(trueCells.map((s) => s.style?.color).toSet(), {colors.trueColor});
+    expect(falseCells.map((s) => s.style?.color).toSet(), {colors.falseColor});
+  });
+}

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/truth_colors.dart';
+
 /// A row of buttons that insert logic symbols into the active text field.
 ///
 /// Only symbols that are hard to type on a normal keyboard belong here
@@ -11,6 +13,9 @@ class SymbolToolbar extends StatelessWidget {
   final ValueChanged<String> onInsert;
 
   /// Symbols offered as quick-insert buttons, with a tooltip each.
+  ///
+  /// T and F are coloured like truth values (see [TruthColors]) to show
+  /// they are constants rather than variables.
   static const List<(String, String)> symbols = [
     ('¬', 'Not'),
     ('∧', 'And'),
@@ -25,6 +30,8 @@ class SymbolToolbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final truthColors = TruthColors.of(context);
+    const symbolStyle = TextStyle(fontSize: 18);
     // TextFieldTapRegion makes taps on these buttons count as "inside" the
     // text fields, so the focused field keeps focus (and its cursor) instead
     // of being unfocused by a tap outside it on web/desktop.
@@ -42,7 +49,10 @@ class SymbolToolbar extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                 ),
                 onPressed: () => onInsert(symbol),
-                child: Text(symbol, style: const TextStyle(fontSize: 18)),
+                // highlightConstants colours T/F and leaves operators alone.
+                child: Text.rich(
+                  truthColors.highlightConstants(symbol, style: symbolStyle),
+                ),
               ),
             ),
         ],
