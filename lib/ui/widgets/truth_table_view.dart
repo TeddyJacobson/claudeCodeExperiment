@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../logic/truth_table.dart';
+import 'two_axis_scroll_view.dart';
 
 /// Renders a [TruthTable] as a grid that scrolls in both directions.
 ///
@@ -33,7 +34,6 @@ class TruthTableView extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final border = BorderSide(color: colors.outlineVariant);
 
     Widget cell(String text, {TextStyle? style, Color? color}) => Container(
           color: color,
@@ -47,43 +47,31 @@ class TruthTableView extends StatelessWidget {
     final valueStyle = theme.textTheme.bodyLarge;
     final falseStyle = valueStyle?.copyWith(color: colors.error);
 
-    // Vertical scroll on the outside, horizontal on the inside, so wide
-    // tables with many steps work on narrow phone screens.
-    return Scrollbar(
-      child: SingleChildScrollView(
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Table(
-            defaultColumnWidth: const IntrinsicColumnWidth(),
-            border: TableBorder(
-              verticalInside: border,
-              horizontalInside: border,
-              top: border,
-              bottom: border,
-              left: border,
-              right: border,
-            ),
-            children: [
-              TableRow(children: [
-                for (final column in table.columns)
-                  cell(
-                    column.header,
-                    style: headerStyle,
-                    color: _columnColor(colors, column.kind),
-                  ),
-              ]),
-              for (var row = 0; row < table.rowCount; row++)
-                TableRow(children: [
-                  for (final column in table.columns)
-                    cell(
-                      _format(column.values[row]),
-                      style: column.values[row] ? valueStyle : falseStyle,
-                      color: _columnColor(colors, column.kind),
-                    ),
-                ]),
-            ],
-          ),
-        ),
+    // Scrolls both ways so wide tables with many steps work on narrow
+    // phone screens.
+    return TwoAxisScrollView(
+      child: Table(
+        defaultColumnWidth: const IntrinsicColumnWidth(),
+        border: TableBorder.all(color: colors.outlineVariant),
+        children: [
+          TableRow(children: [
+            for (final column in table.columns)
+              cell(
+                column.header,
+                style: headerStyle,
+                color: _columnColor(colors, column.kind),
+              ),
+          ]),
+          for (var row = 0; row < table.rowCount; row++)
+            TableRow(children: [
+              for (final column in table.columns)
+                cell(
+                  _format(column.values[row]),
+                  style: column.values[row] ? valueStyle : falseStyle,
+                  color: _columnColor(colors, column.kind),
+                ),
+            ]),
+        ],
       ),
     );
   }
