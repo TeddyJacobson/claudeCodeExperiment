@@ -14,9 +14,9 @@ Propositions can be typed with a normal keyboard or with the symbol buttons:
 |----------------|--------|-------------------------|
 | Not            | ¬      | `~` `!` `not`           |
 | And            | ∧      | `&` `&&` `^` `/\` `and` |
-| Sheffer stroke | ↑      | `nand`                  |
-| Or             | ∨      | `\|` `\|\|` `\/` `or`   |
+| Or             | ∨      | `\|\|` `\/` `or`        |
 | Exclusive or   | ⊕      | `xor`                   |
+| Sheffer stroke | ↑      | `\|` `nand`             |
 | Implies        | →      | `->` `=>` `implies`     |
 | If and only if | ↔      | `<->` `<=>` `iff`       |
 | True / False   | T F    | `1` `0` `true` `false`  |

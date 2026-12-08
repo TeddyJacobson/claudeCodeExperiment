@@ -10,7 +10,7 @@ void main() {
   group('notation', () {
     test('ASCII, Unicode and word forms all parse to the same thing', () {
       const expected = '¬p ∧ q ∨ r → s ↔ t';
-      expect(canonical('~p & q | r -> s <-> t'), expected);
+      expect(canonical('~p & q || r -> s <-> t'), expected);
       expect(canonical('!p && q || r => s <=> t'), expected);
       expect(canonical('not p and q or r implies s iff t'), expected);
       expect(canonical(r'¬p /\ q \/ r ⇒ s ⇔ t'), expected);
@@ -18,7 +18,7 @@ void main() {
 
     test('constants', () {
       expect(canonical('T & F'), 'T ∧ F');
-      expect(canonical('true | 0'), 'T ∨ F');
+      expect(canonical('true || 0'), 'T ∨ F');
       expect(parseProposition('t'), isA<Variable>());
     });
 
@@ -30,8 +30,8 @@ void main() {
 
   group('precedence and associativity', () {
     test('and binds tighter than or', () {
-      expect(canonical('p | q & r'), 'p ∨ q ∧ r');
-      expect(canonical('(p | q) & r'), '(p ∨ q) ∧ r');
+      expect(canonical('p || q & r'), 'p ∨ q ∧ r');
+      expect(canonical('(p || q) & r'), '(p ∨ q) ∧ r');
     });
 
     test('implies is right-associative', () {
@@ -57,10 +57,16 @@ void main() {
     test('symbol and word forms', () {
       expect(canonical('p ↑ q'), 'p ↑ q');
       expect(canonical('p NAND q'), 'p ↑ q');
+      expect(canonical('p | q'), 'p ↑ q');
+    });
+
+    test('a single | is the Sheffer stroke, a double || is or', () {
+      expect(canonical('p | q || r'), 'p ↑ q ∨ r');
+      expect(canonical('p||q|r'), 'p ∨ q ↑ r');
     });
 
     test('binds like ∧, tighter than ∨', () {
-      expect(canonical('p | q nand r'), 'p ∨ q ↑ r');
+      expect(canonical('p || q nand r'), 'p ∨ q ↑ r');
     });
 
     test('chains are always parenthesised since ↑ is not associative', () {
@@ -88,7 +94,7 @@ void main() {
     test('report a useful position', () {
       expectError('', 0);
       expectError('p &', 3);
-      expectError('(p | q', 6);
+      expectError('(p || q', 7);
       expectError('p q', 2);
       expectError('p)', 1);
       expectError('p # q', 2);

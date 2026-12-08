@@ -14,9 +14,9 @@ class SymbolToolbar extends StatelessWidget {
   static const List<(String, String)> symbols = [
     ('¬', 'Not'),
     ('∧', 'And'),
-    ('↑', 'Sheffer stroke (NAND)'),
     ('∨', 'Or'),
     ('⊕', 'Exclusive or'),
+    ('↑', 'Sheffer stroke (NAND)'),
     ('→', 'Implies'),
     ('↔', 'If and only if'),
     ('T', 'True'),

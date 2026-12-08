@@ -6,9 +6,9 @@ import 'package:flutter/material.dart';
 const List<(String, String, String)> _rows = [
   ('Not', '¬', '~  !  not'),
   ('And', '∧', '&  &&  ^  /\\  and'),
-  ('Sheffer stroke (NAND)', '↑', 'nand'),
-  ('Or', '∨', '|  ||  \\/  or'),
+  ('Or', '∨', '||  \\/  or'),
   ('Exclusive or', '⊕', 'xor'),
+  ('Sheffer stroke (NAND)', '↑', '|  nand'),
   ('Implies', '→', '->  =>  implies'),
   ('If and only if', '↔', '<->  <=>  iff'),
   ('True / False', 'T  F', '1  0  true  false'),

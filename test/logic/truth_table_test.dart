@@ -19,7 +19,7 @@ void main() {
   });
 
   test('step columns appear before the result, without duplicates', () {
-    final table = build('(p & q) | ~(p & q)');
+    final table = build('(p & q) || ~(p & q)');
     expect(
       table.columns.map((c) => c.header),
       ['p', 'q', 'p ∧ q', '¬(p ∧ q)', 'p ∧ q ∨ ¬(p ∧ q)'],
@@ -29,12 +29,12 @@ void main() {
   });
 
   test('showSteps: false keeps only variables and results', () {
-    final table = build('(p & q) | r', showSteps: false);
+    final table = build('(p & q) || r', showSteps: false);
     expect(table.columns.map((c) => c.header), ['p', 'q', 'r', 'p ∧ q ∨ r']);
   });
 
   test('classification', () {
-    final table = build('p | ~p\np & ~p\np -> q');
+    final table = build('p || ~p\np & ~p\np -> q');
     expect(
       table.resultColumns.map((c) => c.classification),
       [

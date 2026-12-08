@@ -7,8 +7,8 @@
 /// |-------------|-----------------------------------------|
 /// | not         | `¬`  `~`  `!`  `not`                    |
 /// | and         | `∧`  `&`  `&&`  `^`  `/\`  `and`        |
-/// | nand        | `↑`  `nand`  (Sheffer stroke)           |
-/// | or          | `∨`  `|`  `||`  `\/`  `or`              |
+/// | nand        | `↑`  `|`  `nand`  (Sheffer stroke)      |
+/// | or          | `∨`  `||`  `\/`  `or`                   |
 /// | xor         | `⊕`  `xor`                              |
 /// | implies     | `→`  `->`  `=>`  `⇒`  `implies`         |
 /// | iff         | `↔`  `<->`  `<=>`  `⇔`  `iff`           |
@@ -72,7 +72,7 @@ const List<(String, TokenType)> _symbols = [
   ('^', TokenType.and),
   ('↑', TokenType.nand),
   ('∨', TokenType.or),
-  ('|', TokenType.or),
+  ('|', TokenType.nand),
   ('⊕', TokenType.xor),
   ('→', TokenType.implies),
   ('⇒', TokenType.implies),

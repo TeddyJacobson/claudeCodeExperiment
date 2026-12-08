@@ -10,7 +10,7 @@ void main() {
     // Default example.
     expect(find.text('p → q'), findsOneWidget);
 
-    await tester.enterText(find.byType(TextField), 'p | ~p');
+    await tester.enterText(find.byType(TextField), 'p || ~p');
     await tester.pump();
     expect(find.text('p ∨ ¬p:  Tautology'), findsOneWidget);
   });
@@ -40,7 +40,7 @@ void main() {
       await tester.pumpWidget(const DiscreteMathApp());
       await tester.enterText(
         find.byType(TextField),
-        '(a & b) | (c & d) -> (e <-> f) xor (g | h)',
+        '(a & b) || (c & d) -> (e <-> f) xor (g || h)',
       );
       await tester.pump();
 
