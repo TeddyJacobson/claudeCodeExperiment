@@ -23,18 +23,9 @@ class TruthColors {
   final Color trueColor;
   final Color falseColor;
 
-  Color colorFor(bool value) => value ? trueColor : falseColor;
-
-  /// Style for a constant: coloured, and bold so it still stands out for
-  /// people who cannot tell red from green.
-  TextStyle constantStyle(bool value, [TextStyle? base]) =>
-      (base ?? const TextStyle()).copyWith(
-        color: colorFor(value),
-        fontWeight: FontWeight.bold,
-      );
-
-  /// Splits [text] into spans where every T/F constant gets
-  /// [constantStyle] and everything else keeps [style].
+  /// Splits [text] into spans where every T/F constant is coloured, and
+  /// everything else keeps [style]. Constants are also bold so they still
+  /// stand out for people who cannot tell red from green.
   TextSpan highlightConstants(String text, {TextStyle? style}) {
     final children = <TextSpan>[];
     var position = 0;
@@ -44,7 +35,10 @@ class TruthColors {
       }
       children.add(TextSpan(
         text: text.substring(constant.start, constant.end),
-        style: constantStyle(constant.value),
+        style: TextStyle(
+          color: constant.value ? trueColor : falseColor,
+          fontWeight: FontWeight.bold,
+        ),
       ));
       position = constant.end;
     }

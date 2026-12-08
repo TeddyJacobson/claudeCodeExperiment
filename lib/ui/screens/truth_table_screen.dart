@@ -57,7 +57,9 @@ class _TruthTableScreenState extends State<TruthTableScreen> {
   /// Adds a proposition field at [index] (default: the end).
   void _addInput({String text = '', int? index, bool focus = true}) {
     final input = PropositionInput(text);
-    input.controller.addListener(_rebuildTable);
+    input.controller.addListener(() {
+      if (input.parseIfChanged()) _rebuildTable();
+    });
     input.focusNode.addListener(() {
       if (input.focusNode.hasFocus) _active = input;
     });
@@ -90,11 +92,8 @@ class _TruthTableScreenState extends State<TruthTableScreen> {
     target.focusNode.requestFocus();
   }
 
-  /// Re-parses every proposition and recomputes the table.
+  /// Recomputes the table from every proposition that currently parses.
   void _rebuildTable() {
-    for (final input in _inputs) {
-      input.parse();
-    }
     final propositions = [
       for (final input in _inputs)
         if (input.expression != null) input.expression!,

@@ -16,7 +16,7 @@ class SymbolToolbar extends StatelessWidget {
   ///
   /// T and F are coloured like truth values (see [TruthColors]) to show
   /// they are constants rather than variables.
-  static const List<(String, String)> symbols = [
+  static const List<(String, String)> _symbols = [
     ('¬', 'Not'),
     ('∧', 'And'),
     ('∨', 'Or'),
@@ -40,7 +40,7 @@ class SymbolToolbar extends StatelessWidget {
         spacing: 4,
         runSpacing: 4,
         children: [
-          for (final (symbol, tooltip) in symbols)
+          for (final (symbol, tooltip) in _symbols)
             Tooltip(
               message: tooltip,
               child: OutlinedButton(

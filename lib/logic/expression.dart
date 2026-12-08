@@ -18,7 +18,7 @@ abstract final class Precedence {
   static const int and = 5;
   static const int not = 6;
 
-  /// Variables, constants and parenthesised groups never need extra parens.
+  /// Variables and constants never need parentheses.
   static const int atom = 7;
 }
 
@@ -87,9 +87,6 @@ sealed class Expression {
     _collectVariables(result);
     return result;
   }
-
-  /// Whether this node is an atomic proposition (a single variable).
-  bool get isAtomic => this is Variable;
 
   /// Every compound sub-expression in evaluation order (children before
   /// parents), ending with this expression itself if it is compound.

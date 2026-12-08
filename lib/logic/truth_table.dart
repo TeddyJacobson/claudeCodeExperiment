@@ -44,7 +44,6 @@ class TruthTableColumn {
     required this.header,
     required this.kind,
     required this.values,
-    this.expression,
   });
 
   /// Text shown at the top of the column, e.g. `p ∧ q`.
@@ -54,9 +53,6 @@ class TruthTableColumn {
 
   /// One value per row, top to bottom.
   final List<bool> values;
-
-  /// The expression this column evaluates (null for variable columns).
-  final Expression? expression;
 
   /// Tautology / contradiction / contingency for this column.
   Classification get classification => Classification.of(values);
@@ -127,14 +123,14 @@ class TruthTable {
           values: [for (final row in assignments) row[name]!],
         ),
       for (final expression in ordered)
-        // A typed proposition that is just a variable already has a column.
-        if (!(expression.isAtomic && results.contains(expression)))
+        // Only a typed proposition can be a bare variable here, and that
+        // variable already has its own column.
+        if (expression is! Variable)
           TruthTableColumn(
             header: expression.toString(),
             kind: results.contains(expression)
                 ? ColumnKind.result
                 : ColumnKind.step,
-            expression: expression,
             values: [for (final row in assignments) expression.evaluate(row)],
           ),
     ];

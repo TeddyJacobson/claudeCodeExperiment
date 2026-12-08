@@ -17,11 +17,25 @@ import 'expression.dart';
 import 'lexer.dart';
 import 'parse_exception.dart';
 
+/// Longest proposition accepted, in characters.
+///
+/// Parsing, printing and evaluating are all recursive, so an absurdly long
+/// input (e.g. thousands of pasted `(` or `p & p & ...`) could overflow the
+/// stack and crash the app. No textbook proposition comes close to this.
+const int maxPropositionLength = 250;
+
 /// Parses a single proposition, e.g. `p -> (q & ~r)`.
 ///
 /// Throws a [ParseException] describing the first problem found.
-Expression parseProposition(String source) =>
-    _Parser(tokenize(source)).parseAll();
+Expression parseProposition(String source) {
+  if (source.length > maxPropositionLength) {
+    throw const ParseException(
+      'Proposition is too long (max $maxPropositionLength characters)',
+      column: maxPropositionLength,
+    );
+  }
+  return _Parser(tokenize(source)).parseAll();
+}
 
 class _Parser {
   _Parser(this._tokens);

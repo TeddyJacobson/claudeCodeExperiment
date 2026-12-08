@@ -48,13 +48,10 @@ class Token {
 
   /// Character offset of the token's first character within the line.
   final int offset;
-
-  @override
-  String toString() => '$type("$text")@$offset';
 }
 
-/// Multi-character symbols, longest first so `<->` wins over `<-`-like
-/// prefixes and `&&` wins over `&`.
+/// Every symbol the lexer knows. Multi-character symbols come first so the
+/// longest match wins: `||` is or, not two Sheffer strokes; `&&` is one and.
 const List<(String, TokenType)> _symbols = [
   ('<->', TokenType.iff),
   ('<=>', TokenType.iff),

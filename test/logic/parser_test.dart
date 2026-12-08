@@ -23,8 +23,10 @@ void main() {
     });
 
     test('multi-character variable names', () {
-      expect(parseProposition('p1 & rain_today').variables,
-          {'p1', 'rain_today'});
+      expect(parseProposition('p1 & rain_today').variables, {
+        'p1',
+        'rain_today',
+      });
     });
   });
 
@@ -86,10 +88,9 @@ void main() {
 
   group('errors', () {
     void expectError(String input, int column) => expect(
-          () => parseProposition(input),
-          throwsA(isA<ParseException>()
-              .having((e) => e.column, 'column', column)),
-        );
+      () => parseProposition(input),
+      throwsA(isA<ParseException>().having((e) => e.column, 'column', column)),
+    );
 
     test('report a useful position', () {
       expectError('', 0);
@@ -98,6 +99,20 @@ void main() {
       expectError('p q', 2);
       expectError('p)', 1);
       expectError('p # q', 2);
+    });
+
+    test('over-long input is rejected instead of overflowing the stack', () {
+      // At the limit, deep nesting still parses and prints fine.
+      final depth = (maxPropositionLength - 1) ~/ 2;
+      final nested = '${'(' * depth}p${')' * depth}';
+      expect(canonical(nested), 'p');
+      expect(
+        canonical('~' * (maxPropositionLength - 1) + 'p'),
+        hasLength(maxPropositionLength),
+      );
+
+      expectError('(' * 100000, maxPropositionLength);
+      expectError(List.filled(5000, 'p').join('&'), maxPropositionLength);
     });
   });
 }
