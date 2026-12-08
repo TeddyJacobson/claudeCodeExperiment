@@ -7,7 +7,7 @@ import '../../logic/parser.dart';
 /// One proposition the user is editing, with its own text field state and
 /// the result of parsing it.
 ///
-/// The screen keeps a list of these; each one is shown as its own card.
+/// The screen keeps a list of these; each one is shown as its own field.
 class PropositionInput {
   PropositionInput([String text = ''])
       : controller = TextEditingController(text: text);

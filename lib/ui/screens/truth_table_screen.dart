@@ -3,16 +3,16 @@ import 'package:flutter/material.dart';
 import '../../logic/truth_table.dart';
 import '../models/proposition_input.dart';
 import '../utils/text_editing.dart';
-import '../widgets/proposition_card.dart';
+import '../widgets/proposition_field.dart';
 import '../widgets/symbol_toolbar.dart';
 import '../widgets/syntax_help_dialog.dart';
 import '../widgets/truth_table_view.dart';
 
 /// Screen where the user enters propositions and sees their truth table.
 ///
-/// Each proposition lives in its own [PropositionCard]. The table is rebuilt
+/// Each proposition lives in its own [PropositionField]. The table is rebuilt
 /// live on every keystroke from every proposition that currently parses;
-/// invalid ones show their error in their own card and are left out.
+/// invalid ones show their error under their own field and are left out.
 class TruthTableScreen extends StatefulWidget {
   const TruthTableScreen({super.key});
 
@@ -53,7 +53,7 @@ class _TruthTableScreenState extends State<TruthTableScreen> {
     super.dispose();
   }
 
-  /// Adds a proposition card at [index] (default: the end).
+  /// Adds a proposition field at [index] (default: the end).
   void _addInput({String text = '', int? index, bool focus = true}) {
     final input = PropositionInput(text);
     input.controller.addListener(_rebuildTable);
@@ -69,7 +69,7 @@ class _TruthTableScreenState extends State<TruthTableScreen> {
     }
   }
 
-  /// Removes [input]; the last remaining card is cleared instead.
+  /// Removes [input]; the last remaining field is cleared instead.
   void _removeInput(PropositionInput input) {
     if (_inputs.length == 1) {
       input.controller.clear();
@@ -159,7 +159,7 @@ class _TruthTableScreenState extends State<TruthTableScreen> {
     );
   }
 
-  /// The proposition cards. Capped at part of the screen height (and
+  /// The proposition fields. Capped at part of the screen height (and
   /// scrollable) so the table always keeps room when there are many.
   Widget _buildPropositionList() {
     return ConstrainedBox(
@@ -172,8 +172,8 @@ class _TruthTableScreenState extends State<TruthTableScreen> {
         separatorBuilder: (_, _) => const SizedBox(height: 8),
         itemBuilder: (context, i) {
           final input = _inputs[i];
-          return PropositionCard(
-            // Keyed by the input so state follows the right card on removal.
+          return PropositionField(
+            // Keyed by the input so state follows the right field on removal.
             key: ObjectKey(input),
             input: input,
             number: i + 1,

@@ -4,7 +4,7 @@ A Flutter app (web + Android) for working through discrete math problems.
 
 ## Current features
 
-- **Truth tables** – add one or more propositions, each in its own card, and get a
+- **Truth tables** – add one or more propositions, each in its own field, and get a
   live truth table, with optional intermediate "step" columns and a
   tautology / contradiction / contingency verdict for each proposition.
 
@@ -35,7 +35,7 @@ lib/
     truth_table.dart        Builds and classifies truth tables
   ui/
     screens/                Full pages
-    widgets/                Reusable pieces (proposition card, symbol bar, table)
+    widgets/                Reusable pieces (proposition field, symbol bar, table)
 test/                       Unit tests (logic/) and widget tests (ui/)
 ```
 

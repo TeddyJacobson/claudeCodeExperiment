@@ -55,7 +55,7 @@ void main() {
     expect(find.textContaining('Column 4'), findsOneWidget);
   });
 
-  testWidgets('each proposition gets its own card', (tester) async {
+  testWidgets('each proposition gets its own field', (tester) async {
     await tester.pumpWidget(const DiscreteMathApp());
 
     // Add a second proposition; it becomes a second result column.
@@ -67,20 +67,20 @@ void main() {
     expect(find.text('p → q:  Contingency'), findsOneWidget);
     expect(find.text('p ∧ ¬p:  Contradiction'), findsOneWidget);
 
-    // An error in one card leaves the other proposition's table intact.
+    // An error in one field leaves the other proposition's table intact.
     await tester.enterText(find.byType(TextField).first, 'p &');
     await tester.pump();
     expect(find.textContaining('Column 4'), findsOneWidget);
     expect(find.text('p ∧ ¬p:  Contradiction'), findsOneWidget);
 
-    // Removing the broken card clears its error.
+    // Removing the broken field clears its error.
     await tester.tap(find.byTooltip('Remove proposition 1'));
     await tester.pump();
     expect(find.byType(TextField), findsOneWidget);
     expect(find.textContaining('Column 4'), findsNothing);
   });
 
-  testWidgets('symbol buttons target the focused card', (tester) async {
+  testWidgets('symbol buttons target the focused field', (tester) async {
     await tester.pumpWidget(const DiscreteMathApp());
     await tester.tap(find.text('Add proposition'));
     await tester.pump();
