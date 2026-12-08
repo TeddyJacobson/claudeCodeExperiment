@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'ui/screens/truth_table_screen.dart';
+import 'ui/theme/app_theme.dart';
 
 void main() {
   runApp(const DiscreteMathApp());
@@ -10,15 +11,13 @@ void main() {
 class DiscreteMathApp extends StatelessWidget {
   const DiscreteMathApp({super.key});
 
-  static const _seed = Colors.indigo;
-
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Discrete Math Solver',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(colorSchemeSeed: _seed),
-      darkTheme: ThemeData(colorSchemeSeed: _seed, brightness: Brightness.dark),
+      theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
       home: const TruthTableScreen(),
     );
   }

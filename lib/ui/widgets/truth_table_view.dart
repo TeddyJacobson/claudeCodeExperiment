@@ -26,10 +26,13 @@ class TruthTableView extends StatelessWidget {
       useBinary ? (value ? '1' : '0') : (value ? 'T' : 'F');
 
   /// Background colour for a column, based on its role.
+  ///
+  /// Neutral greys only, so the green/red truth values stay readable:
+  /// variables get a faint shade, results the strongest one, steps none.
   Color? _columnColor(ColorScheme colors, ColumnKind kind) => switch (kind) {
-        ColumnKind.variable => colors.surfaceContainerHighest,
+        ColumnKind.variable => colors.surfaceContainer,
         ColumnKind.step => null,
-        ColumnKind.result => colors.primaryContainer,
+        ColumnKind.result => colors.surfaceContainerHighest,
       };
 
   @override
@@ -47,6 +50,9 @@ class TruthTableView extends StatelessWidget {
         );
 
     final headerStyle = theme.textTheme.titleSmall;
+    // Result headers are bold so the answer columns stand out beyond shade.
+    final resultHeaderStyle =
+        headerStyle?.copyWith(fontWeight: FontWeight.bold);
     final valueStyle = theme.textTheme.bodyLarge;
     final trueStyle = valueStyle?.copyWith(color: truthColors.trueColor);
     final falseStyle = valueStyle?.copyWith(color: truthColors.falseColor);
@@ -63,7 +69,9 @@ class TruthTableView extends StatelessWidget {
               cell(
                 truthColors.highlightConstants(
                   column.header,
-                  style: headerStyle,
+                  style: column.kind == ColumnKind.result
+                      ? resultHeaderStyle
+                      : headerStyle,
                 ),
                 color: _columnColor(colors, column.kind),
               ),
