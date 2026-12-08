@@ -45,6 +45,37 @@ void main() {
       expect(canonical('~(~p)'), '¬¬p');
       expect(canonical('~(p & q)'), '¬(p ∧ q)');
     });
+
+    test('associative chains stay flat but keep the other grouping', () {
+      expect(canonical('p & q & r'), 'p ∧ q ∧ r');
+      expect(canonical('p & (q & r)'), 'p ∧ (q ∧ r)');
+      expect(canonical('p -> q -> r'), 'p → q → r');
+    });
+  });
+
+  group('Sheffer stroke (NAND)', () {
+    test('symbol and word forms', () {
+      expect(canonical('p ↑ q'), 'p ↑ q');
+      expect(canonical('p NAND q'), 'p ↑ q');
+    });
+
+    test('binds like ∧, tighter than ∨', () {
+      expect(canonical('p | q nand r'), 'p ∨ q ↑ r');
+    });
+
+    test('chains are always parenthesised since ↑ is not associative', () {
+      expect(canonical('p ↑ q ↑ r'), '(p ↑ q) ↑ r');
+      expect(canonical('p ↑ (q ↑ r)'), 'p ↑ (q ↑ r)');
+      expect(canonical('p & q ↑ r'), '(p ∧ q) ↑ r');
+      expect(canonical('p ↑ q & r'), '(p ↑ q) ∧ r');
+    });
+
+    test('evaluates as not-and', () {
+      final nand = parseProposition('p ↑ q');
+      expect(nand.evaluate({'p': true, 'q': true}), isFalse);
+      expect(nand.evaluate({'p': true, 'q': false}), isTrue);
+      expect(nand.evaluate({'p': false, 'q': false}), isTrue);
+    });
   });
 
   group('errors', () {

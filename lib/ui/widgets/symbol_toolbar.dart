@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 /// A row of buttons that insert logic symbols into the active text field.
 ///
-/// Typing `∧`, `→` etc. is awkward, especially on phones, so these buttons
-/// do it for you.
+/// Only symbols that are hard to type on a normal keyboard belong here
+/// (`∧`, `→`, ...); easy ones such as parentheses are left out on purpose.
 class SymbolToolbar extends StatelessWidget {
   const SymbolToolbar({super.key, required this.onInsert});
 
@@ -14,12 +14,11 @@ class SymbolToolbar extends StatelessWidget {
   static const List<(String, String)> symbols = [
     ('¬', 'Not'),
     ('∧', 'And'),
+    ('↑', 'Sheffer stroke (NAND)'),
     ('∨', 'Or'),
     ('⊕', 'Exclusive or'),
     ('→', 'Implies'),
     ('↔', 'If and only if'),
-    ('(', 'Open parenthesis'),
-    (')', 'Close parenthesis'),
     ('T', 'True'),
     ('F', 'False'),
   ];

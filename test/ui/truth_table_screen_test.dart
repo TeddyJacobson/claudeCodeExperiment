@@ -24,6 +24,14 @@ void main() {
     expect(field.controller!.text, 'p∧');
   });
 
+  testWidgets('symbol bar offers ↑ but not easy-to-type parentheses',
+      (tester) async {
+    await tester.pumpWidget(const DiscreteMathApp());
+    expect(find.widgetWithText(OutlinedButton, '↑'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, '('), findsNothing);
+    expect(find.widgetWithText(OutlinedButton, ')'), findsNothing);
+  });
+
   // Regression: on desktop/web the Scrollbar had no controller and threw
   // "ScrollController has no ScrollPosition attached" when scrolled.
   testWidgets(

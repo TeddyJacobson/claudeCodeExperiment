@@ -25,6 +25,10 @@ abstract final class Precedence {
 /// The binary connectives supported by the app.
 enum BinaryOperator {
   and('∧', Precedence.and),
+
+  /// Sheffer stroke: `p ↑ q` is `¬(p ∧ q)`. Shares ∧'s precedence but is not
+  /// associative, so chains are always printed with parentheses.
+  nand('↑', Precedence.and, chainable: false),
   or('∨', Precedence.or),
   xor('⊕', Precedence.xor),
   implies('→', Precedence.implies, rightAssociative: true),
@@ -34,6 +38,7 @@ enum BinaryOperator {
     this.symbol,
     this.precedence, {
     this.rightAssociative = false,
+    this.chainable = true,
   });
 
   /// Unicode symbol used when displaying the operator.
@@ -45,9 +50,15 @@ enum BinaryOperator {
   /// `p → q → r` groups as `p → (q → r)`; every other operator groups left.
   final bool rightAssociative;
 
+  /// Whether `a op b op c` may be printed without parentheses (grouped in the
+  /// operator's associative direction). False for ↑, where `p ↑ q ↑ r` reads
+  /// ambiguously.
+  final bool chainable;
+
   /// Applies the connective's truth function.
   bool apply(bool a, bool b) => switch (this) {
         BinaryOperator.and => a && b,
+        BinaryOperator.nand => !(a && b),
         BinaryOperator.or => a || b,
         BinaryOperator.xor => a != b,
         BinaryOperator.implies => !a || b,
@@ -218,17 +229,29 @@ final class Binary extends Expression {
 
   @override
   String toString() {
-    final p = operator.precedence;
-    // On the side the operator does NOT associate toward, a child with the
-    // same precedence still needs parentheses: (p → q) → r, p ∧ (q ∧ r).
-    final leftNeedsParens = operator.rightAssociative
-        ? left.precedence <= p
-        : left.precedence < p;
-    final rightNeedsParens = operator.rightAssociative
-        ? right.precedence < p
-        : right.precedence <= p;
+    final leftNeedsParens =
+        _needsParens(left, groupingSide: !operator.rightAssociative);
+    final rightNeedsParens =
+        _needsParens(right, groupingSide: operator.rightAssociative);
     return '${Expression._wrap(left, parenthesize: leftNeedsParens)} '
         '${operator.symbol} '
         '${Expression._wrap(right, parenthesize: rightNeedsParens)}';
+  }
+
+  /// Whether [child] must be parenthesised when printed under this node.
+  ///
+  /// [groupingSide] is the side the operator associates toward (left for
+  /// most, right for →). Looser children always need parentheses. A child at
+  /// the same precedence may skip them only on the grouping side, and only
+  /// when it is the same chainable operator: `p ∧ q ∧ r` and `p → q → r`
+  /// are fine, but `(p → q) → r`, `p ∧ (q ∧ r)`, `(p ∧ q) ↑ r` and
+  /// `(p ↑ q) ↑ r` keep theirs.
+  bool _needsParens(Expression child, {required bool groupingSide}) {
+    final p = operator.precedence;
+    if (child.precedence != p) return child.precedence < p;
+    return !(groupingSide &&
+        operator.chainable &&
+        child is Binary &&
+        child.operator == operator);
   }
 }

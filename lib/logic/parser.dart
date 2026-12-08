@@ -7,7 +7,7 @@
 /// implies  := xor ( '→' implies )?            right-associative
 /// xor      := or ( '⊕' or )*                  left-associative
 /// or       := and ( '∨' and )*                left-associative
-/// and      := unary ( '∧' unary )*            left-associative
+/// and      := unary ( ('∧' | '↑') unary )*    left-associative
 /// unary    := '¬' unary | primary
 /// primary  := VARIABLE | 'T' | 'F' | '(' iff ')'
 /// ```
@@ -50,20 +50,26 @@ class _Parser {
   }
 
   /// Shared loop for every left-associative binary level.
+  ///
+  /// [operators] maps each token accepted at this level to the connective it
+  /// builds; a level may hold several (∧ and ↑ share one).
   Expression _parseLeftAssociative(
-    TokenType token,
-    BinaryOperator operator,
+    Map<TokenType, BinaryOperator> operators,
     Expression Function() parseOperand,
   ) {
     var left = parseOperand();
-    while (_match(token)) {
+    while (true) {
+      final operator = operators[_current.type];
+      if (operator == null) return left;
+      _position++;
       left = Binary(operator, left, parseOperand());
     }
-    return left;
   }
 
-  Expression _parseIff() =>
-      _parseLeftAssociative(TokenType.iff, BinaryOperator.iff, _parseImplies);
+  Expression _parseIff() => _parseLeftAssociative(
+        const {TokenType.iff: BinaryOperator.iff},
+        _parseImplies,
+      );
 
   Expression _parseImplies() {
     final left = _parseXor();
@@ -74,14 +80,23 @@ class _Parser {
     return left;
   }
 
-  Expression _parseXor() =>
-      _parseLeftAssociative(TokenType.xor, BinaryOperator.xor, _parseOr);
+  Expression _parseXor() => _parseLeftAssociative(
+        const {TokenType.xor: BinaryOperator.xor},
+        _parseOr,
+      );
 
-  Expression _parseOr() =>
-      _parseLeftAssociative(TokenType.or, BinaryOperator.or, _parseAnd);
+  Expression _parseOr() => _parseLeftAssociative(
+        const {TokenType.or: BinaryOperator.or},
+        _parseAnd,
+      );
 
-  Expression _parseAnd() =>
-      _parseLeftAssociative(TokenType.and, BinaryOperator.and, _parseUnary);
+  Expression _parseAnd() => _parseLeftAssociative(
+        const {
+          TokenType.and: BinaryOperator.and,
+          TokenType.nand: BinaryOperator.nand,
+        },
+        _parseUnary,
+      );
 
   Expression _parseUnary() {
     if (_match(TokenType.not)) return Not(_parseUnary());

@@ -7,6 +7,7 @@
 /// |-------------|-----------------------------------------|
 /// | not         | `¬`  `~`  `!`  `not`                    |
 /// | and         | `∧`  `&`  `&&`  `^`  `/\`  `and`        |
+/// | nand        | `↑`  `nand`  (Sheffer stroke)           |
 /// | or          | `∨`  `|`  `||`  `\/`  `or`              |
 /// | xor         | `⊕`  `xor`                              |
 /// | implies     | `→`  `->`  `=>`  `⇒`  `implies`         |
@@ -26,6 +27,7 @@ enum TokenType {
   falseConstant,
   not,
   and,
+  nand,
   or,
   xor,
   implies,
@@ -68,6 +70,7 @@ const List<(String, TokenType)> _symbols = [
   ('∧', TokenType.and),
   ('&', TokenType.and),
   ('^', TokenType.and),
+  ('↑', TokenType.nand),
   ('∨', TokenType.or),
   ('|', TokenType.or),
   ('⊕', TokenType.xor),
@@ -87,6 +90,7 @@ const List<(String, TokenType)> _symbols = [
 const Map<String, TokenType> _keywords = {
   'not': TokenType.not,
   'and': TokenType.and,
+  'nand': TokenType.nand,
   'or': TokenType.or,
   'xor': TokenType.xor,
   'implies': TokenType.implies,

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 const List<(String, String, String)> _rows = [
   ('Not', '¬', '~  !  not'),
   ('And', '∧', '&  &&  ^  /\\  and'),
+  ('Sheffer stroke (NAND)', '↑', 'nand'),
   ('Or', '∨', '|  ||  \\/  or'),
   ('Exclusive or', '⊕', 'xor'),
   ('Implies', '→', '->  =>  implies'),
@@ -59,7 +60,7 @@ Future<void> showSyntaxHelp(BuildContext context) {
             ),
             const SizedBox(height: 12),
             const Text(
-              'Precedence (tightest first): ¬, ∧, ∨, ⊕, →, ↔. '
+              'Precedence (tightest first): ¬, then ∧ and ↑, ∨, ⊕, →, ↔. '
               '→ groups to the right: p → q → r means p → (q → r).',
             ),
           ],
