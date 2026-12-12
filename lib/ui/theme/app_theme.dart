@@ -7,11 +7,15 @@ import 'package:flutter/material.dart';
 /// tinted by a brand colour. Colour is saved for meaning: green/red truth
 /// values (see `truth_colors.dart`) and highlighted table columns.
 ///
-/// The font is Noto Sans Mongolian, bundled in `assets/fonts` (see
-/// pubspec.yaml) so it never has to be downloaded.
+/// The font is Noto Sans Mongolian, with Noto Sans Math as a fallback for
+/// the logic symbols it lacks. Both are bundled in `assets/fonts` (see
+/// pubspec.yaml) so nothing has to be downloaded.
 abstract final class AppTheme {
-  /// Bundled app font (must match the family name in pubspec.yaml).
+  /// Bundled app font (family names must match pubspec.yaml).
   static const fontFamily = 'Noto Sans Mongolian';
+
+  /// Bundled font for symbols missing from [fontFamily] (¬ ∧ ∨ → ...).
+  static const symbolFontFamily = 'Noto Sans Math';
 
   static ThemeData light() => _build(Brightness.light);
 
@@ -23,6 +27,10 @@ abstract final class AppTheme {
       brightness: brightness,
       dynamicSchemeVariant: DynamicSchemeVariant.monochrome,
     );
-    return ThemeData(colorScheme: scheme, fontFamily: fontFamily);
+    return ThemeData(
+      colorScheme: scheme,
+      fontFamily: fontFamily,
+      fontFamilyFallback: const [symbolFontFamily],
+    );
   }
 }

@@ -5,6 +5,7 @@ script. This app only shows Latin text with it, so that space just pushes
 text down and clips descenders in tight widgets like chips. This sets the
 ascent to regular Noto Sans's value (1069) and leaves the glyphs untouched.
 The OFL permits modified versions; Noto has no Reserved Font Name.
+(Noto Sans Math, the symbol fallback, is bundled unmodified.)
 
 Usage (needs `pip install fonttools`):
   curl -L -o NotoSansMongolian-Regular.ttf \

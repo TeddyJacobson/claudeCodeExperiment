@@ -54,10 +54,15 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
-  # App font, bundled so it works offline. Only Regular (400) exists;
-  # bold text is synthesised. Line metrics are tightened for Latin text by
-  # tool/patch_font_metrics.py. License: assets/fonts/OFL.txt.
+  # Fonts are bundled so the app never downloads any. Licenses (OFL) are
+  # next to them in assets/fonts.
   fonts:
+    # App font. Only Regular (400) exists; bold text is synthesised. Line
+    # metrics are tightened for Latin text by tool/patch_font_metrics.py.
     - family: Noto Sans Mongolian
       fonts:
         - asset: assets/fonts/NotoSansMongolian-Regular.ttf
+    # Fallback for the logic symbols (¬ ∧ ∨ ⊕ ↑ → ↔ ...) the app font lacks.
+    - family: Noto Sans Math
+      fonts:
+        - asset: assets/fonts/NotoSansMath-Regular.ttf
