@@ -11,7 +11,7 @@ import '../utils/constant_highlighting_controller.dart';
 /// The screen keeps a list of these; each one is shown as its own field.
 class PropositionInput {
   PropositionInput([String text = ''])
-      : controller = ConstantHighlightingController(text: text) {
+    : controller = ConstantHighlightingController(text: text) {
     parseIfChanged();
   }
 

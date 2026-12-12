@@ -33,13 +33,15 @@ class TruthColors {
       if (constant.start > position) {
         children.add(TextSpan(text: text.substring(position, constant.start)));
       }
-      children.add(TextSpan(
-        text: text.substring(constant.start, constant.end),
-        style: TextStyle(
-          color: constant.value ? trueColor : falseColor,
-          fontWeight: FontWeight.bold,
+      children.add(
+        TextSpan(
+          text: text.substring(constant.start, constant.end),
+          style: TextStyle(
+            color: constant.value ? trueColor : falseColor,
+            fontWeight: FontWeight.bold,
+          ),
         ),
-      ));
+      );
       position = constant.end;
     }
     if (position < text.length) {

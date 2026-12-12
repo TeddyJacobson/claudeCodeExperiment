@@ -4,9 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// Builds a table from [source], one proposition per line.
 TruthTable build(String source, {bool showSteps = true}) => TruthTable.build(
-      source.split('\n').map(parseProposition).toList(),
-      showSteps: showSteps,
-    );
+  source.split('\n').map(parseProposition).toList(),
+  showSteps: showSteps,
+);
 
 void main() {
   test('rows start all-true and variables are sorted', () {
@@ -20,10 +20,13 @@ void main() {
 
   test('step columns appear before the result, without duplicates', () {
     final table = build('(p & q) || ~(p & q)');
-    expect(
-      table.columns.map((c) => c.header),
-      ['p', 'q', 'p ∧ q', '¬(p ∧ q)', 'p ∧ q ∨ ¬(p ∧ q)'],
-    );
+    expect(table.columns.map((c) => c.header), [
+      'p',
+      'q',
+      'p ∧ q',
+      '¬(p ∧ q)',
+      'p ∧ q ∨ ¬(p ∧ q)',
+    ]);
     expect(table.columns.last.kind, ColumnKind.result);
     expect(table.columns[2].kind, ColumnKind.step);
   });
@@ -35,14 +38,11 @@ void main() {
 
   test('classification', () {
     final table = build('p || ~p\np & ~p\np -> q');
-    expect(
-      table.resultColumns.map((c) => c.classification),
-      [
-        Classification.tautology,
-        Classification.contradiction,
-        Classification.contingency,
-      ],
-    );
+    expect(table.resultColumns.map((c) => c.classification), [
+      Classification.tautology,
+      Classification.contradiction,
+      Classification.contingency,
+    ]);
   });
 
   test('a lone variable proposition reuses its variable column', () {

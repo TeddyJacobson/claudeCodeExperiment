@@ -6,8 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   // Regression: on web, the table measured column widths before the
   // fallback font for → loaded, leaving "p → q" clipped until the next edit.
-  testWidgets('truth table is laid out afresh when fonts load',
-      (tester) async {
+  testWidgets('truth table is laid out afresh when fonts load', (tester) async {
     await tester.pumpWidget(const DiscreteMathApp());
     final before = tester.renderObject<RenderTable>(find.byType(Table));
 

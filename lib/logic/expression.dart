@@ -57,13 +57,13 @@ enum BinaryOperator {
 
   /// Applies the connective's truth function.
   bool apply(bool a, bool b) => switch (this) {
-        BinaryOperator.and => a && b,
-        BinaryOperator.nand => !(a && b),
-        BinaryOperator.or => a || b,
-        BinaryOperator.xor => a != b,
-        BinaryOperator.implies => !a || b,
-        BinaryOperator.iff => a == b,
-      };
+    BinaryOperator.and => a && b,
+    BinaryOperator.nand => !(a && b),
+    BinaryOperator.or => a || b,
+    BinaryOperator.xor => a != b,
+    BinaryOperator.implies => !a || b,
+    BinaryOperator.iff => a == b,
+  };
 }
 
 /// Base class for every node in a proposition's syntax tree.
@@ -180,8 +180,7 @@ final class Not extends Expression {
   int get precedence => Precedence.not;
 
   @override
-  void _collectVariables(Set<String> into) =>
-      operand._collectVariables(into);
+  void _collectVariables(Set<String> into) => operand._collectVariables(into);
 
   @override
   void _collectCompound(List<Expression> into) {
@@ -190,10 +189,8 @@ final class Not extends Expression {
   }
 
   @override
-  String toString() => '¬${Expression._wrap(
-        operand,
-        parenthesize: operand.precedence < Precedence.not,
-      )}';
+  String toString() =>
+      '¬${Expression._wrap(operand, parenthesize: operand.precedence < Precedence.not)}';
 }
 
 /// A binary connective applied to two operands, e.g. `p ∧ q`.
@@ -226,10 +223,14 @@ final class Binary extends Expression {
 
   @override
   String toString() {
-    final leftNeedsParens =
-        _needsParens(left, groupingSide: !operator.rightAssociative);
-    final rightNeedsParens =
-        _needsParens(right, groupingSide: operator.rightAssociative);
+    final leftNeedsParens = _needsParens(
+      left,
+      groupingSide: !operator.rightAssociative,
+    );
+    final rightNeedsParens = _needsParens(
+      right,
+      groupingSide: operator.rightAssociative,
+    );
     return '${Expression._wrap(left, parenthesize: leftNeedsParens)} '
         '${operator.symbol} '
         '${Expression._wrap(right, parenthesize: rightNeedsParens)}';

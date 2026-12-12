@@ -41,23 +41,25 @@ void main() {
 
   testWidgets('T and F symbol buttons are coloured', (tester) async {
     await pumpApp(tester);
-    Text button(String symbol) => tester.widget<Text>(find.descendant(
-          of: find.widgetWithText(OutlinedButton, symbol),
-          matching: find.byType(Text),
-        ));
+    Text button(String symbol) => tester.widget<Text>(
+      find.descendant(
+        of: find.widgetWithText(OutlinedButton, symbol),
+        matching: find.byType(Text),
+      ),
+    );
     expect(colorOf(button('T').textSpan!, 'T'), colors.trueColor);
     expect(colorOf(button('F').textSpan!, 'F'), colors.falseColor);
     expect(colorOf(button('∧').textSpan!, '∧'), isNull);
   });
 
-  testWidgets('table shows true values green and false values red',
-      (tester) async {
+  testWidgets('table shows true values green and false values red', (
+    tester,
+  ) async {
     await pumpApp(tester);
     final cells = tester
-        .widgetList<Text>(find.descendant(
-          of: find.byType(Table),
-          matching: find.byType(Text),
-        ))
+        .widgetList<Text>(
+          find.descendant(of: find.byType(Table), matching: find.byType(Text)),
+        )
         .map((t) => t.textSpan!)
         .toList();
     final trueCells = cells.where((s) => s.toPlainText() == 'T');

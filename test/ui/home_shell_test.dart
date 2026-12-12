@@ -15,8 +15,9 @@ void main() {
     expect(find.byType(TruthTableScreen), findsOneWidget);
   });
 
-  testWidgets('theme toggle flips light/dark and its sun/moon icon',
-      (tester) async {
+  testWidgets('theme toggle flips light/dark and its sun/moon icon', (
+    tester,
+  ) async {
     // Tests start with the platform in light mode.
     await tester.pumpWidget(const DiscreteMathApp());
     expect(currentBrightness(tester), Brightness.light);
@@ -37,8 +38,9 @@ void main() {
     expect(bar.selectedIndex, 0);
   });
 
-  testWidgets('starts in dark mode when the phone is in dark mode',
-      (tester) async {
+  testWidgets('starts in dark mode when the phone is in dark mode', (
+    tester,
+  ) async {
     tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
     addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
     await tester.pumpWidget(const DiscreteMathApp());

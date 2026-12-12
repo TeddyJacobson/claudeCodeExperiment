@@ -80,10 +80,9 @@ class _Parser {
     }
   }
 
-  Expression _parseIff() => _parseLeftAssociative(
-        const {TokenType.iff: BinaryOperator.iff},
-        _parseImplies,
-      );
+  Expression _parseIff() => _parseLeftAssociative(const {
+    TokenType.iff: BinaryOperator.iff,
+  }, _parseImplies);
 
   Expression _parseImplies() {
     final left = _parseXor();
@@ -94,23 +93,17 @@ class _Parser {
     return left;
   }
 
-  Expression _parseXor() => _parseLeftAssociative(
-        const {TokenType.xor: BinaryOperator.xor},
-        _parseOr,
-      );
+  Expression _parseXor() => _parseLeftAssociative(const {
+    TokenType.xor: BinaryOperator.xor,
+  }, _parseOr);
 
-  Expression _parseOr() => _parseLeftAssociative(
-        const {TokenType.or: BinaryOperator.or},
-        _parseAnd,
-      );
+  Expression _parseOr() =>
+      _parseLeftAssociative(const {TokenType.or: BinaryOperator.or}, _parseAnd);
 
-  Expression _parseAnd() => _parseLeftAssociative(
-        const {
-          TokenType.and: BinaryOperator.and,
-          TokenType.nand: BinaryOperator.nand,
-        },
-        _parseUnary,
-      );
+  Expression _parseAnd() => _parseLeftAssociative(const {
+    TokenType.and: BinaryOperator.and,
+    TokenType.nand: BinaryOperator.nand,
+  }, _parseUnary);
 
   Expression _parseUnary() {
     if (_match(TokenType.not)) return Not(_parseUnary());
@@ -149,17 +142,14 @@ class _Parser {
     final token = _current;
     return switch (token.type) {
       TokenType.endOfInput => ParseException(
-          'Proposition ends unexpectedly (missing an operand?)',
-          column: token.offset,
-        ),
+        'Proposition ends unexpectedly (missing an operand?)',
+        column: token.offset,
+      ),
       TokenType.rightParen => ParseException(
-          'Unmatched ")"',
-          column: token.offset,
-        ),
-      _ => ParseException(
-          'Unexpected "${token.text}"',
-          column: token.offset,
-        ),
+        'Unmatched ")"',
+        column: token.offset,
+      ),
+      _ => ParseException('Unexpected "${token.text}"', column: token.offset),
     };
   }
 }

@@ -156,14 +156,18 @@ List<Token> tokenize(String source, {bool lenient = false}) {
 /// value. Works on incomplete or invalid input.
 Iterable<({int start, int end, bool value})> findConstants(String source) =>
     tokenize(source, lenient: true)
-        .where((t) =>
-            t.type == TokenType.trueConstant ||
-            t.type == TokenType.falseConstant)
-        .map((t) => (
-              start: t.offset,
-              end: t.offset + t.text.length,
-              value: t.type == TokenType.trueConstant,
-            ));
+        .where(
+          (t) =>
+              t.type == TokenType.trueConstant ||
+              t.type == TokenType.falseConstant,
+        )
+        .map(
+          (t) => (
+            start: t.offset,
+            end: t.offset + t.text.length,
+            value: t.type == TokenType.trueConstant,
+          ),
+        );
 
 /// Decides whether [word] is a keyword, a constant or a variable name.
 TokenType _classifyWord(String word) {
