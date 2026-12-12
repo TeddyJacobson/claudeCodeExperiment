@@ -21,7 +21,7 @@ void main() {
 
   Future<void> pumpApp(WidgetTester tester) async {
     await tester.pumpWidget(const DiscreteMathApp());
-    colors = TruthColors.of(tester.element(find.byType(Scaffold)));
+    colors = TruthColors.of(tester.element(find.byType(Scaffold).last));
   }
 
   testWidgets('proposition fields colour T green and F red', (tester) async {

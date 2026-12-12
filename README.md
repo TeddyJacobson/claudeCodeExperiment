@@ -7,6 +7,9 @@ A Flutter app (web + Android) for working through discrete math problems.
 - **Truth tables** – add one or more propositions, each in its own field, and get a
   live truth table, with optional intermediate "step" columns and a
   tautology / contradiction / contingency verdict for each proposition.
+- **Bottom navigation bar** – the truth table tab, plus a sun/moon button
+  that switches between light and dark mode (starts with the phone's
+  setting).
 
 Propositions can be typed with a normal keyboard or with the symbol buttons:
 
