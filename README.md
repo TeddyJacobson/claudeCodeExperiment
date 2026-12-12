@@ -1,4 +1,4 @@
-# Discrete Math Solver
+# Discrete Solver
 
 A Flutter app (web + Android) for working through discrete math problems.
 

@@ -42,6 +42,7 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -66,3 +67,19 @@ flutter:
     - family: Noto Sans Math
       fonts:
         - asset: assets/fonts/NotoSansMath-Regular.ttf
+
+# App icons, generated from assets/icon/logo.jpg. After changing the logo run:
+#   dart run flutter_launcher_icons
+flutter_launcher_icons:
+  image_path: assets/icon/logo.jpg
+  ios: false
+  android: true
+  # Android 8+ adaptive icon: the logo is shrunk into the safe zone so
+  # circular/squircle launcher masks never cut off the letters, and the
+  # surrounding space matches the logo's own background.
+  adaptive_icon_background: "#131313"
+  adaptive_icon_foreground: assets/icon/logo.jpg
+  web:
+    generate: true
+    background_color: "#131313"
+    theme_color: "#131313"

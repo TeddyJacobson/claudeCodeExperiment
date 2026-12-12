@@ -14,7 +14,7 @@ class DiscreteMathApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Discrete Math Solver',
+      title: 'Discrete Solver',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),

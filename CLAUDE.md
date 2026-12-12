@@ -1,4 +1,4 @@
-# Discrete Math Solver – working notes for Claude
+# Discrete Solver – working notes for Claude
 
 - Flutter app, targets **web and Android only** (no iOS/desktop folders).
 - Keep `lib/logic/` pure Dart (no Flutter imports) so it stays unit-testable;
