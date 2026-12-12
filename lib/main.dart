@@ -19,6 +19,9 @@ Future<void> main() async {
 }
 
 /// Root widget: owns the light/dark choice and sets up theming.
+///
+/// It does not save the choice itself; [onThemeModeChanged] lets [main]
+/// persist it, which keeps widget tests free of platform storage.
 class DiscreteMathApp extends StatefulWidget {
   const DiscreteMathApp({
     super.key,
@@ -37,7 +40,7 @@ class DiscreteMathApp extends StatefulWidget {
 }
 
 class _DiscreteMathAppState extends State<DiscreteMathApp> {
-  /// Follows the phone's setting until the user picks a mode themselves.
+  /// Current mode; starts as the saved choice (or follows the phone).
   late ThemeMode _themeMode = widget.initialThemeMode;
 
   /// Switches to the opposite of the brightness currently on screen.

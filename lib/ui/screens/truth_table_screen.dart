@@ -5,6 +5,7 @@ import '../models/proposition_input.dart';
 import '../theme/truth_colors.dart';
 import '../utils/text_editing.dart';
 import '../widgets/proposition_field.dart';
+import '../widgets/scrollbar_view.dart';
 import '../widgets/symbol_toolbar.dart';
 import '../widgets/syntax_help_dialog.dart';
 import '../widgets/truth_table_view.dart';
@@ -23,10 +24,6 @@ class TruthTableScreen extends StatefulWidget {
 
 class _TruthTableScreenState extends State<TruthTableScreen> {
   final List<PropositionInput> _inputs = [];
-
-  /// Scrolls the whole page, so any number of propositions and a tall
-  /// table all fit on a phone screen.
-  final _pageScroll = ScrollController();
 
   /// The proposition the symbol buttons insert into: the one most recently
   /// focused. It stays set after focus leaves, so a button tap still knows
@@ -55,7 +52,6 @@ class _TruthTableScreenState extends State<TruthTableScreen> {
     for (final input in _inputs) {
       input.dispose();
     }
-    _pageScroll.dispose();
     super.dispose();
   }
 
@@ -133,40 +129,35 @@ class _TruthTableScreenState extends State<TruthTableScreen> {
           ),
         ],
       ),
-      // One vertical scroll for the whole page; the table inside only
-      // scrolls sideways. The scrollbar stays visible (rather than fading
-      // out as it does by default on phones) so it is clear there is more.
+      // One vertical scroll for the whole page, so any number of
+      // propositions and a tall table fit on a phone; the table inside
+      // only scrolls sideways.
       body: SafeArea(
-        child: Scrollbar(
-          controller: _pageScroll,
-          thumbVisibility: true,
-          child: SingleChildScrollView(
-            controller: _pageScroll,
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _buildPropositionList(),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    FilledButton.tonalIcon(
-                      onPressed: _addInput,
-                      icon: const Icon(Icons.add),
-                      label: const Text('Add proposition'),
-                    ),
-                    SymbolToolbar(onInsert: _insertSymbol),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                _buildOptions(),
-                const SizedBox(height: 8),
-                _buildResult(),
-              ],
-            ),
+        child: ScrollbarView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildPropositionList(),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  FilledButton.tonalIcon(
+                    onPressed: _addInput,
+                    icon: const Icon(Icons.add),
+                    label: const Text('Add proposition'),
+                  ),
+                  SymbolToolbar(onInsert: _insertSymbol),
+                ],
+              ),
+              const SizedBox(height: 8),
+              _buildOptions(),
+              const SizedBox(height: 8),
+              _buildResult(),
+            ],
           ),
         ),
       ),

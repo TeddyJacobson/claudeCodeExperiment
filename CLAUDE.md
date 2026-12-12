@@ -1,6 +1,7 @@
 # Discrete Solver – working notes for Claude
 
-- Flutter app, targets **web and Android only** (no iOS/desktop folders).
+- Flutter app, targets **Android (portrait) first, web second**; no
+  iOS/desktop folders.
 - Keep `lib/logic/` pure Dart (no Flutter imports) so it stays unit-testable;
   UI lives in `lib/ui/screens` and `lib/ui/widgets`.
 - Comment code where it helps a reader (doc comments on public APIs, the

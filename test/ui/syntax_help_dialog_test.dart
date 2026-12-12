@@ -2,12 +2,11 @@ import 'package:discrete_math_solver/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'phone_screen.dart';
+
 void main() {
   testWidgets('help dialog shows a ruled notation table', (tester) async {
-    // Phone-sized screen (the user's device is about 384 x 853).
-    tester.view.physicalSize = const Size(384, 853);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+    usePhoneScreen(tester);
 
     await tester.pumpWidget(const DiscreteMathApp());
     await tester.tap(find.byTooltip('Syntax help'));

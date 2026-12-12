@@ -36,7 +36,7 @@ Future<void> showSyntaxHelp(BuildContext context) {
               'propositions in one table.',
             ),
             const SizedBox(height: 12),
-            _NotationTable(),
+            const _NotationTable(),
             const SizedBox(height: 12),
             const Text(
               'Precedence (tightest first): ¬, then ∧ and ↑, ∨, ⊕, →, ↔. '

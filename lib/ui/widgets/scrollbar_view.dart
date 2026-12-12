@@ -1,23 +1,34 @@
 import 'package:flutter/material.dart';
 
-/// Scrolls [child] sideways with an always-visible scrollbar.
+/// Scrolls [child] along [axis] with a scrollbar that stays visible.
 ///
-/// Used for wide content (like truth tables with many step columns) inside
-/// a page that itself scrolls vertically.
+/// Phones normally hide scrollbars until you start scrolling; keeping the
+/// bar showing makes it obvious there is more content. It only appears
+/// when the content is actually larger than the viewport.
+///
+/// Used for the whole truth table page (vertical) and for wide tables
+/// inside it (horizontal).
 ///
 /// The widget owns its own [ScrollController]. A [Scrollbar] without one
 /// falls back to the PrimaryScrollController, which throws "The Scrollbar's
 /// ScrollController has no ScrollPosition attached" on desktop and web.
-class HorizontalScrollView extends StatefulWidget {
-  const HorizontalScrollView({super.key, required this.child});
+class ScrollbarView extends StatefulWidget {
+  const ScrollbarView({
+    super.key,
+    this.axis = Axis.vertical,
+    this.padding,
+    required this.child,
+  });
 
+  final Axis axis;
+  final EdgeInsetsGeometry? padding;
   final Widget child;
 
   @override
-  State<HorizontalScrollView> createState() => _HorizontalScrollViewState();
+  State<ScrollbarView> createState() => _ScrollbarViewState();
 }
 
-class _HorizontalScrollViewState extends State<HorizontalScrollView> {
+class _ScrollbarViewState extends State<ScrollbarView> {
   final _controller = ScrollController();
 
   @override
@@ -30,14 +41,11 @@ class _HorizontalScrollViewState extends State<HorizontalScrollView> {
   Widget build(BuildContext context) {
     return Scrollbar(
       controller: _controller,
-      // Phones hide scrollbars until you scroll; keep it showing so it is
-      // obvious the table is wider than the screen.
       thumbVisibility: true,
       child: SingleChildScrollView(
         controller: _controller,
-        scrollDirection: Axis.horizontal,
-        // Room below the content so the scrollbar doesn't cover it.
-        padding: const EdgeInsets.only(bottom: 12),
+        scrollDirection: widget.axis,
+        padding: widget.padding,
         child: widget.child,
       ),
     );

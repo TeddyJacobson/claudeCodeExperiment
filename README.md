@@ -1,15 +1,21 @@
 # Discrete Solver
 
-A Flutter app (web + Android) for working through discrete math problems.
+A Flutter app for working through discrete math problems. Android (portrait
+only) is the main target; the web build still works but is secondary.
 
 ## Current features
 
 - **Truth tables** – add one or more propositions, each in its own field, and get a
   live truth table, with optional intermediate "step" columns and a
   tautology / contradiction / contingency verdict for each proposition.
+  The whole page scrolls, so any number of propositions fits on a phone;
+  wide tables scroll sideways. Scrollbars stay visible when there is more.
 - **Bottom navigation bar** – the truth table tab, plus a sun/moon button
-  that switches between light and dark mode (starts with the phone's
-  setting).
+  that switches between light and dark mode. The choice is saved on the
+  device and restored at launch; until you pick one, the app follows the
+  phone's setting.
+- **Syntax help** – the ? button lists every connective and the ways to
+  type it.
 
 Propositions can be typed with a normal keyboard or with the symbol buttons:
 
@@ -18,8 +24,8 @@ Propositions can be typed with a normal keyboard or with the symbol buttons:
 | Not            | ¬      | `~` `!` `not`           |
 | And            | ∧      | `&` `&&` `^` `/\` `and` |
 | Or             | ∨      | `\|\|` `\/` `or`        |
-| Exclusive or   | ⊕      | `xor`                   |
-| Sheffer stroke | ↑      | `\|` `nand`             |
+| XOR            | ⊕      | `xor`                   |
+| NAND (Sheffer) | ↑      | `\|` `nand`             |
 | Implies        | →      | `->` `=>` `implies`     |
 | If and only if | ↔      | `<->` `<=>` `iff`       |
 | True / False   | T F    | `1` `0` `true` `false`  |
@@ -36,18 +42,24 @@ lib/
     expression.dart         AST: evaluate, list variables, pretty-print
     lexer.dart              Text -> tokens (accepts many notations)
     parser.dart             Tokens -> AST (recursive descent)
-    parse_exception.dart    Error with line/column info
+    parse_exception.dart    Error with column info
     truth_table.dart        Builds and classifies truth tables
   ui/
-    screens/                Full pages
-    widgets/                Reusable pieces (proposition field, symbol bar, table)
+    screens/                Full pages (home shell with nav bar, truth table)
+    widgets/                Reusable pieces (proposition field, symbol bar,
+                            table, scroll view, syntax help dialog)
+    models/                 UI state (one proposition field's text + parse)
+    theme/                  Colours, fonts, saved light/dark preference
+    utils/                  Small helpers (text insertion, T/F highlighting)
+assets/                     Bundled fonts (with licences) and the app icon
+tool/                       One-off scripts (font metric patch)
 test/                       Unit tests (logic/) and widget tests (ui/)
 ```
 
 ## Running
 
 ```sh
-flutter run -d chrome        # web
 flutter run                  # attached Android device / emulator
+flutter run -d chrome        # web
 flutter test                 # run the tests
 ```

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../logic/truth_table.dart';
 import '../theme/truth_colors.dart';
 import 'relayout_on_font_load.dart';
-import 'horizontal_scroll_view.dart';
+import 'scrollbar_view.dart';
 
 /// Renders a [TruthTable] as a grid that scrolls in both directions.
 ///
@@ -61,7 +61,10 @@ class TruthTableView extends StatelessWidget {
 
     // Scrolls sideways so wide tables with many steps fit narrow phone
     // screens; the page around it scrolls vertically.
-    return HorizontalScrollView(
+    return ScrollbarView(
+      axis: Axis.horizontal,
+      // Room below the table so the scrollbar doesn't cover the last row.
+      padding: const EdgeInsets.only(bottom: 12),
       // Re-measure column widths once web fallback fonts (e.g. for →) load.
       child: RelayoutOnFontLoad(
         child: Table(
