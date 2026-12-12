@@ -124,7 +124,7 @@ class _TruthTableScreenState extends State<TruthTableScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Truth Table'),
+        title: const Text('Truth Table Generator'),
         actions: [
           IconButton(
             tooltip: 'Syntax help',

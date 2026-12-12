@@ -10,7 +10,8 @@ void main() {
   testWidgets('bottom bar opens on the truth table', (tester) async {
     await tester.pumpWidget(const DiscreteMathApp());
     expect(find.byType(NavigationBar), findsOneWidget);
-    expect(find.text('Truth Table'), findsWidgets);
+    expect(find.text('Truth Table Generator'), findsOneWidget); // app bar
+    expect(find.text('Truth Table'), findsOneWidget); // nav bar label
     expect(find.byType(TruthTableScreen), findsOneWidget);
   });
 
