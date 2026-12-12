@@ -24,6 +24,10 @@ class TruthTableScreen extends StatefulWidget {
 class _TruthTableScreenState extends State<TruthTableScreen> {
   final List<PropositionInput> _inputs = [];
 
+  /// Scrolls the whole page, so any number of propositions and a tall
+  /// table all fit on a phone screen.
+  final _pageScroll = ScrollController();
+
   /// The proposition the symbol buttons insert into: the one most recently
   /// focused. It stays set after focus leaves, so a button tap still knows
   /// where to go.
@@ -51,6 +55,7 @@ class _TruthTableScreenState extends State<TruthTableScreen> {
     for (final input in _inputs) {
       input.dispose();
     }
+    _pageScroll.dispose();
     super.dispose();
   }
 
@@ -67,8 +72,9 @@ class _TruthTableScreenState extends State<TruthTableScreen> {
     _rebuildTable();
     if (focus) {
       // The field only exists after the next frame is built.
-      WidgetsBinding.instance
-          .addPostFrameCallback((_) => input.focusNode.requestFocus());
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => input.focusNode.requestFocus(),
+      );
     }
   }
 
@@ -127,52 +133,53 @@ class _TruthTableScreenState extends State<TruthTableScreen> {
           ),
         ],
       ),
+      // One vertical scroll for the whole page; the table inside only
+      // scrolls sideways. The scrollbar stays visible (rather than fading
+      // out as it does by default on phones) so it is clear there is more.
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _buildPropositionList(),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  FilledButton.tonalIcon(
-                    onPressed: _addInput,
-                    icon: const Icon(Icons.add),
-                    label: const Text('Add proposition'),
-                  ),
-                  SymbolToolbar(onInsert: _insertSymbol),
-                ],
-              ),
-              const SizedBox(height: 8),
-              _buildOptions(),
-              const SizedBox(height: 8),
-              Expanded(child: _buildResult()),
-            ],
+        child: Scrollbar(
+          controller: _pageScroll,
+          thumbVisibility: true,
+          child: SingleChildScrollView(
+            controller: _pageScroll,
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildPropositionList(),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    FilledButton.tonalIcon(
+                      onPressed: _addInput,
+                      icon: const Icon(Icons.add),
+                      label: const Text('Add proposition'),
+                    ),
+                    SymbolToolbar(onInsert: _insertSymbol),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                _buildOptions(),
+                const SizedBox(height: 8),
+                _buildResult(),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  /// The proposition fields. Capped at part of the screen height (and
-  /// scrollable) so the table always keeps room when there are many.
+  /// The proposition fields, one under another (the page scrolls).
   Widget _buildPropositionList() {
-    return ConstrainedBox(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.sizeOf(context).height * 0.4,
-      ),
-      child: ListView.separated(
-        shrinkWrap: true,
-        itemCount: _inputs.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 8),
-        itemBuilder: (context, i) {
-          final input = _inputs[i];
-          return PropositionField(
+    return Column(
+      spacing: 8,
+      children: [
+        for (final (i, input) in _inputs.indexed)
+          PropositionField(
             // Keyed by the input so state follows the right field on removal.
             key: ObjectKey(input),
             input: input,
@@ -180,9 +187,8 @@ class _TruthTableScreenState extends State<TruthTableScreen> {
             onRemove: () => _removeInput(input),
             // Enter adds a new proposition right below this one.
             onSubmitted: () => _addInput(index: i + 1),
-          );
-        },
-      ),
+          ),
+      ],
     );
   }
 
@@ -218,9 +224,11 @@ class _TruthTableScreenState extends State<TruthTableScreen> {
   Widget _buildResult() {
     final table = _table;
     if (table == null) {
-      return Center(
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 24),
         child: Text(
           _tableError ?? 'Enter a proposition above.',
+          textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.bodyLarge,
         ),
       );
@@ -244,7 +252,7 @@ class _TruthTableScreenState extends State<TruthTableScreen> {
           ],
         ),
         const SizedBox(height: 8),
-        Expanded(child: TruthTableView(table: table, useBinary: _useBinary)),
+        TruthTableView(table: table, useBinary: _useBinary),
       ],
     );
   }

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../logic/truth_table.dart';
 import '../theme/truth_colors.dart';
 import 'relayout_on_font_load.dart';
-import 'two_axis_scroll_view.dart';
+import 'horizontal_scroll_view.dart';
 
 /// Renders a [TruthTable] as a grid that scrolls in both directions.
 ///
@@ -59,9 +59,9 @@ class TruthTableView extends StatelessWidget {
     final trueStyle = valueStyle?.copyWith(color: truthColors.trueColor);
     final falseStyle = valueStyle?.copyWith(color: truthColors.falseColor);
 
-    // Scrolls both ways so wide tables with many steps work on narrow
-    // phone screens.
-    return TwoAxisScrollView(
+    // Scrolls sideways so wide tables with many steps fit narrow phone
+    // screens; the page around it scrolls vertically.
+    return HorizontalScrollView(
       // Re-measure column widths once web fallback fonts (e.g. for →) load.
       child: RelayoutOnFontLoad(
         child: Table(
