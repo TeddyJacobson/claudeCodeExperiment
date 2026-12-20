@@ -7,16 +7,20 @@ import '../theme/truth_colors.dart';
 /// Only symbols that are hard to type on a normal keyboard belong here
 /// (`∧`, `→`, ...); easy ones such as parentheses are left out on purpose.
 class SymbolToolbar extends StatelessWidget {
-  const SymbolToolbar({super.key, required this.onInsert});
+  const SymbolToolbar({
+    super.key,
+    required this.onInsert,
+    this.useBinary = false,
+  });
 
   /// Called with the symbol text when a button is pressed.
   final ValueChanged<String> onInsert;
 
-  /// Symbols offered as quick-insert buttons, with a tooltip each.
-  ///
-  /// T and F are coloured like truth values (see [TruthColors]) to show
-  /// they are constants rather than variables.
-  static const List<(String, String)> _symbols = [
+  /// Offer 1 and 0 instead of T and F (follows the app setting).
+  final bool useBinary;
+
+  /// Operators offered as quick-insert buttons, with a tooltip each.
+  static const List<(String, String)> _operators = [
     ('¬', 'Not'),
     ('∧', 'And'),
     ('∨', 'Or'),
@@ -24,14 +28,19 @@ class SymbolToolbar extends StatelessWidget {
     ('↑', 'Sheffer stroke (NAND)'),
     ('→', 'Implies'),
     ('↔', 'If and only if'),
-    ('T', 'True'),
-    ('F', 'False'),
   ];
 
   @override
   Widget build(BuildContext context) {
     final truthColors = TruthColors.of(context);
     const symbolStyle = TextStyle(fontSize: 18);
+    // The constants come last, coloured like truth values (see
+    // [TruthColors]) to show they are constants rather than variables.
+    final symbols = [
+      ..._operators,
+      (useBinary ? '1' : 'T', 'True'),
+      (useBinary ? '0' : 'F', 'False'),
+    ];
     // TextFieldTapRegion makes taps on these buttons count as "inside" the
     // text fields, so the focused field keeps focus (and its cursor) instead
     // of being unfocused by a tap outside it on web/desktop.
@@ -40,7 +49,7 @@ class SymbolToolbar extends StatelessWidget {
         spacing: 4,
         runSpacing: 4,
         children: [
-          for (final (symbol, tooltip) in _symbols)
+          for (final (symbol, tooltip) in symbols)
             Tooltip(
               message: tooltip,
               child: OutlinedButton(

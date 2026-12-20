@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../logic/truth_table.dart';
+import '../models/app_settings.dart';
 import '../models/proposition_input.dart';
 import '../theme/truth_colors.dart';
 import '../utils/text_editing.dart';
@@ -32,9 +33,6 @@ class _TruthTableScreenState extends State<TruthTableScreen> {
 
   /// Show a column for every intermediate sub-expression.
   bool _showSteps = true;
-
-  /// Display values as 1/0 instead of T/F.
-  bool _useBinary = false;
 
   TruthTable? _table;
 
@@ -150,11 +148,25 @@ class _TruthTableScreenState extends State<TruthTableScreen> {
                     icon: const Icon(Icons.add),
                     label: const Text('Add proposition'),
                   ),
-                  SymbolToolbar(onInsert: _insertSymbol),
+                  SymbolToolbar(
+                    onInsert: _insertSymbol,
+                    useBinary: AppSettingsScope.of(context).useBinary,
+                  ),
                 ],
               ),
               const SizedBox(height: 8),
-              _buildOptions(),
+              // T/F vs 1/0 is app-wide, on the Settings screen.
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: FilterChip(
+                  label: const Text('Show steps'),
+                  selected: _showSteps,
+                  onSelected: (value) {
+                    _showSteps = value;
+                    _rebuildTable();
+                  },
+                ),
+              ),
               const SizedBox(height: 8),
               _buildResult(),
             ],
@@ -179,34 +191,6 @@ class _TruthTableScreenState extends State<TruthTableScreen> {
             // Enter adds a new proposition right below this one.
             onSubmitted: () => _addInput(index: i + 1),
           ),
-      ],
-    );
-  }
-
-  /// Toggles for intermediate columns and T/F vs 1/0 display.
-  Widget _buildOptions() {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 4,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        FilterChip(
-          label: const Text('Show steps'),
-          selected: _showSteps,
-          onSelected: (value) {
-            _showSteps = value;
-            _rebuildTable();
-          },
-        ),
-        SegmentedButton<bool>(
-          showSelectedIcon: false,
-          segments: const [
-            ButtonSegment(value: false, label: Text('T / F')),
-            ButtonSegment(value: true, label: Text('1 / 0')),
-          ],
-          selected: {_useBinary},
-          onSelectionChanged: (s) => setState(() => _useBinary = s.first),
-        ),
       ],
     );
   }
@@ -243,7 +227,10 @@ class _TruthTableScreenState extends State<TruthTableScreen> {
           ],
         ),
         const SizedBox(height: 8),
-        TruthTableView(table: table, useBinary: _useBinary),
+        TruthTableView(
+          table: table,
+          useBinary: AppSettingsScope.of(context).useBinary,
+        ),
       ],
     );
   }

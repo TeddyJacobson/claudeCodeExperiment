@@ -1,67 +1,55 @@
 import 'package:flutter/material.dart';
 
+import 'ui/models/app_settings.dart';
 import 'ui/screens/home_shell.dart';
 import 'ui/theme/app_theme.dart';
-import 'ui/theme/theme_preference.dart';
 
 Future<void> main() async {
   // Needed before touching platform storage ahead of runApp.
   WidgetsFlutterBinding.ensureInitialized();
-  // Read the saved choice first so the app opens in it, with no flash of
-  // the other theme.
-  final savedMode = await ThemePreference.load();
-  runApp(
-    DiscreteMathApp(
-      initialThemeMode: savedMode,
-      onThemeModeChanged: ThemePreference.save,
-    ),
-  );
+  // Read saved settings first so the app opens in the chosen theme, with
+  // no flash of the other one.
+  runApp(DiscreteMathApp(settings: await AppSettings.load()));
 }
 
-/// Root widget: owns the light/dark choice and sets up theming.
-///
-/// It does not save the choice itself; [onThemeModeChanged] lets [main]
-/// persist it, which keeps widget tests free of platform storage.
+/// Root widget: provides the app settings and sets up theming.
 class DiscreteMathApp extends StatefulWidget {
-  const DiscreteMathApp({
-    super.key,
-    this.initialThemeMode = ThemeMode.system,
-    this.onThemeModeChanged,
-  });
+  /// [settings] defaults to unsaved in-memory settings, which keeps widget
+  /// tests free of platform storage; [main] passes the saved ones.
+  const DiscreteMathApp({super.key, this.settings});
 
-  /// Theme to open in (the saved choice, or follow the phone).
-  final ThemeMode initialThemeMode;
-
-  /// Called whenever the user switches theme, e.g. to persist it.
-  final void Function(ThemeMode mode)? onThemeModeChanged;
+  final AppSettings? settings;
 
   @override
   State<DiscreteMathApp> createState() => _DiscreteMathAppState();
 }
 
 class _DiscreteMathAppState extends State<DiscreteMathApp> {
-  /// Current mode; starts as the saved choice (or follows the phone).
-  late ThemeMode _themeMode = widget.initialThemeMode;
+  late final AppSettings _settings = widget.settings ?? AppSettings();
 
-  /// Switches to the opposite of the brightness currently on screen.
-  void _toggleTheme(Brightness current) {
-    setState(() {
-      _themeMode = current == Brightness.dark
-          ? ThemeMode.light
-          : ThemeMode.dark;
-    });
-    widget.onThemeModeChanged?.call(_themeMode);
+  @override
+  void dispose() {
+    // Only dispose settings this widget created itself.
+    if (widget.settings == null) _settings.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Discrete Solver',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
-      themeMode: _themeMode,
-      home: HomeShell(onToggleTheme: _toggleTheme),
+    // Above MaterialApp so every screen (and dialog) can read the settings.
+    return AppSettingsScope(
+      settings: _settings,
+      child: ListenableBuilder(
+        listenable: _settings,
+        builder: (context, _) => MaterialApp(
+          title: 'Discrete Solver',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light(),
+          darkTheme: AppTheme.dark(),
+          themeMode: _settings.themeMode,
+          home: const HomeShell(),
+        ),
+      ),
     );
   }
 }

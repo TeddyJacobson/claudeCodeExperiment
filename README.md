@@ -10,10 +10,12 @@ only) is the main target; the web build still works but is secondary.
   tautology / contradiction / contingency verdict for each proposition.
   The whole page scrolls, so any number of propositions fits on a phone;
   wide tables scroll sideways. Scrollbars stay visible when there is more.
-- **Bottom navigation bar** – the truth table tab, plus a sun/moon button
-  that switches between light and dark mode. The choice is saved on the
-  device and restored at launch; until you pick one, the app follows the
-  phone's setting.
+- **Bottom navigation bar** – Truth Table and Settings tabs. Switching
+  tabs keeps what you typed.
+- **Settings** – dark mode on/off (until you choose, the app follows the
+  phone's setting) and whether truth values show as T/F or 1/0. The 1/0
+  choice applies to the table and to the True/False symbol buttons. Both
+  settings are saved on the device and restored at launch.
 - **Syntax help** – the ? button lists every connective and the ways to
   type it.
 
@@ -45,11 +47,12 @@ lib/
     parse_exception.dart    Error with column info
     truth_table.dart        Builds and classifies truth tables
   ui/
-    screens/                Full pages (home shell with nav bar, truth table)
+    screens/                Full pages (home shell with nav bar, truth
+                            table, settings)
     widgets/                Reusable pieces (proposition field, symbol bar,
                             table, scroll view, syntax help dialog)
-    models/                 UI state (one proposition field's text + parse)
-    theme/                  Colours, fonts, saved light/dark preference
+    models/                 UI state (proposition fields, saved app settings)
+    theme/                  Colours and fonts
     utils/                  Small helpers (text insertion, T/F highlighting)
 assets/                     Bundled fonts (with licences) and the app icon
 tool/                       One-off scripts (font metric patch)

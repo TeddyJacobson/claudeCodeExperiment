@@ -1,45 +1,42 @@
 import 'package:flutter/material.dart';
 
+import 'settings_screen.dart';
 import 'truth_table_screen.dart';
 
-/// The app's top-level layout: the current screen plus a bottom
-/// navigation bar.
-///
-/// The bar has one page so far (the truth table) and a light/dark toggle.
-/// The toggle is an action rather than a page, so tapping it never moves
-/// the selection away from the current page.
-class HomeShell extends StatelessWidget {
-  const HomeShell({super.key, required this.onToggleTheme});
+/// The app's top-level layout: the current page plus a bottom navigation
+/// bar (Truth Table, Settings).
+class HomeShell extends StatefulWidget {
+  const HomeShell({super.key});
 
-  /// Called with the brightness currently shown when the toggle is tapped.
-  final ValueChanged<Brightness> onToggleTheme;
+  @override
+  State<HomeShell> createState() => _HomeShellState();
+}
 
-  /// Bar position of the theme toggle (after the page destinations).
-  static const _themeToggleIndex = 1;
+class _HomeShellState extends State<HomeShell> {
+  int _page = 0;
 
   @override
   Widget build(BuildContext context) {
-    final brightness = Theme.of(context).brightness;
-    final isDark = brightness == Brightness.dark;
-
     return Scaffold(
-      body: const TruthTableScreen(),
+      // IndexedStack keeps every page alive, so propositions typed on the
+      // truth table survive a trip to Settings and back.
+      body: IndexedStack(
+        index: _page,
+        children: const [TruthTableScreen(), SettingsScreen()],
+      ),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: 0,
-        onDestinationSelected: (index) {
-          if (index == _themeToggleIndex) onToggleTheme(brightness);
-        },
-        destinations: [
-          const NavigationDestination(
+        selectedIndex: _page,
+        onDestinationSelected: (index) => setState(() => _page = index),
+        destinations: const [
+          NavigationDestination(
             icon: Icon(Icons.table_chart_outlined),
             selectedIcon: Icon(Icons.table_chart),
             label: 'Truth Table',
           ),
-          // Shows the mode currently in use: sun for light, moon for dark.
           NavigationDestination(
-            icon: Icon(isDark ? Icons.dark_mode : Icons.light_mode),
-            label: isDark ? 'Dark' : 'Light',
-            tooltip: isDark ? 'Switch to light mode' : 'Switch to dark mode',
+            icon: Icon(Icons.settings_outlined),
+            selectedIcon: Icon(Icons.settings),
+            label: 'Settings',
           ),
         ],
       ),
