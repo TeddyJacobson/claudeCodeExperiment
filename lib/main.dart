@@ -42,7 +42,7 @@ class _DiscreteMathAppState extends State<DiscreteMathApp> {
       child: ListenableBuilder(
         listenable: _settings,
         builder: (context, _) => MaterialApp(
-          title: 'Discrete Solver',
+          title: 'Propositional Logic Solver',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.light(),
           darkTheme: AppTheme.dark(),

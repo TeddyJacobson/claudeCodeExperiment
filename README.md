@@ -1,6 +1,6 @@
-# Discrete Solver
+# Propositional Logic Solver
 
-A Flutter app for working through discrete math problems. Android (portrait
+A Flutter app for working through propositional logic problems. Android (portrait
 only) is the main target; the web build still works but is secondary.
 
 ## Current features

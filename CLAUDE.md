@@ -1,4 +1,4 @@
-# Discrete Solver – working notes for Claude
+# Propositional Logic Solver – working notes for Claude
 
 - Flutter app, targets **Android (portrait) first, web second**; no
   iOS/desktop folders.

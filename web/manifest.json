@@ -1,11 +1,11 @@
 {
-    "name": "Discrete Solver",
-    "short_name": "Discrete Solver",
+    "name": "Propositional Logic Solver",
+    "short_name": "Propositional Logic Solver",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#131313",
     "theme_color": "#131313",
-    "description": "Solve discrete math problems: propositional logic truth tables and more.",
+    "description": "Solve propositional logic problems: truth tables and more.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
