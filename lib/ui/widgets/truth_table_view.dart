@@ -10,7 +10,8 @@ import 'scrollbar_view.dart';
 /// Variable columns are shaded, and the columns for the propositions the
 /// user entered are highlighted so the final answer stands out from the
 /// intermediate steps. True values are green and false values red (see
-/// [TruthColors]), and T/F constants in headers are coloured the same way.
+/// [TruthColors]), and constants in headers are coloured (and shown as
+/// 1/0 with [useBinary]) the same way.
 class TruthTableView extends StatelessWidget {
   const TruthTableView({
     super.key,
@@ -77,6 +78,7 @@ class TruthTableView extends StatelessWidget {
                   cell(
                     truthColors.highlightConstants(
                       column.header,
+                      binary: useBinary,
                       style: column.kind == ColumnKind.result
                           ? resultHeaderStyle
                           : headerStyle,

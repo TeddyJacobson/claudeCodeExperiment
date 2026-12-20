@@ -5,6 +5,8 @@ import 'package:discrete_math_solver/ui/screens/truth_table_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'phone_screen.dart';
+
 Brightness currentBrightness(WidgetTester tester) =>
     Theme.of(tester.element(find.byType(NavigationBar))).brightness;
 
@@ -31,7 +33,7 @@ void main() {
     await tester.enterText(find.byType(TextField), 'p & r');
     await openSettings(tester);
     expect(find.byType(SettingsScreen), findsOneWidget);
-    expect(find.text('Dark mode'), findsOneWidget);
+    expect(find.text('Theme'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.table_chart_outlined));
     await tester.pumpAndSettle();
@@ -39,21 +41,39 @@ void main() {
     expect(find.text('p & r'), findsOneWidget);
   });
 
-  testWidgets('dark mode switch flips the theme', (tester) async {
+  testWidgets('theme choice: Light, Dark and Default (phone)', (tester) async {
     // Tests start with the platform in light mode.
     await tester.pumpWidget(const DiscreteMathApp());
     await openSettings(tester);
+    SegmentedButton<ThemeMode> themeButton() =>
+        tester.widget(find.byType(SegmentedButton<ThemeMode>));
+    expect(themeButton().selected, {ThemeMode.system});
     expect(currentBrightness(tester), Brightness.light);
-    expect(find.text("Following your phone's setting"), findsOneWidget);
 
-    await tester.tap(find.text('Dark mode'));
+    await tester.tap(find.text('Dark'));
     await tester.pumpAndSettle();
     expect(currentBrightness(tester), Brightness.dark);
-    expect(find.text("Following your phone's setting"), findsNothing);
 
-    await tester.tap(find.text('Dark mode'));
+    await tester.tap(find.text('Light'));
     await tester.pumpAndSettle();
     expect(currentBrightness(tester), Brightness.light);
+
+    // Default goes back to following the phone, which is now dark.
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    await tester.tap(find.text('Default'));
+    await tester.pumpAndSettle();
+    expect(themeButton().selected, {ThemeMode.system});
+    expect(currentBrightness(tester), Brightness.dark);
+  });
+
+  testWidgets('settings fit on a phone, even with large text', (tester) async {
+    usePhoneScreen(tester);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(const DiscreteMathApp());
+    await openSettings(tester);
+    expect(tester.takeException(), isNull); // no overflow
   });
 
   testWidgets('starts in dark mode when the phone is in dark mode', (
@@ -63,9 +83,6 @@ void main() {
     addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
     await tester.pumpWidget(const DiscreteMathApp());
     expect(currentBrightness(tester), Brightness.dark);
-    await openSettings(tester);
-    final toggle = tester.widget<SwitchListTile>(find.byType(SwitchListTile));
-    expect(toggle.value, isTrue);
   });
 
   testWidgets('1 / 0 setting changes the table and the symbol buttons', (
@@ -86,6 +103,14 @@ void main() {
     expect(find.text('T'), findsNothing);
     expect(find.text('F'), findsNothing);
     expect(find.text('1'), findsWidgets);
+    // Constants in headers and summary chips follow the setting too.
+    await tester.enterText(find.byType(TextField), 'p & T -> false');
+    await tester.pumpAndSettle();
+    expect(find.text('p ∧ 1 → 0'), findsOneWidget); // result header
+    expect(find.text('p ∧ 1 → 0:  Contingency'), findsOneWidget); // chip
+    await tester.enterText(find.byType(TextField), 'p -> q');
+    await tester.pumpAndSettle();
+
     // The True/False buttons now insert 1 and 0.
     await tester.tap(find.byTooltip('True'));
     await tester.pump();

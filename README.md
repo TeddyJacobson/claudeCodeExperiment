@@ -12,10 +12,10 @@ only) is the main target; the web build still works but is secondary.
   wide tables scroll sideways. Scrollbars stay visible when there is more.
 - **Bottom navigation bar** – Truth Table and Settings tabs. Switching
   tabs keeps what you typed.
-- **Settings** – dark mode on/off (until you choose, the app follows the
-  phone's setting) and whether truth values show as T/F or 1/0. The 1/0
-  choice applies to the table and to the True/False symbol buttons. Both
-  settings are saved on the device and restored at launch.
+- **Settings** – theme (Light, Dark, or Default to follow the phone) and
+  whether truth values show as T/F or 1/0. The 1/0 choice applies to the
+  table values, column headers, summary chips and the True/False symbol
+  buttons. Both settings are saved on the device and restored at launch.
 - **Syntax help** – the ? button lists every connective and the ways to
   type it.
 

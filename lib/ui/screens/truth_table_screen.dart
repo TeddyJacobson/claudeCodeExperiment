@@ -217,10 +217,12 @@ class _TruthTableScreenState extends State<TruthTableScreen> {
           children: [
             for (final column in table.resultColumns)
               Chip(
-                // Constants in the proposition keep their T/F colours.
+                // Constants keep their colours and follow the T/F vs 1/0
+                // setting.
                 label: Text.rich(
                   TruthColors.of(context).highlightConstants(
                     '${column.header}:  ${column.classification.label}',
+                    binary: AppSettingsScope.of(context).useBinary,
                   ),
                 ),
               ),

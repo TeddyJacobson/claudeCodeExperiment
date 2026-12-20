@@ -39,6 +39,18 @@ void main() {
     expect(colorOf(span, ' & p | '), isNull);
   });
 
+  testWidgets('binary display shows any constant spelling as 1/0', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    final span = colors.highlightConstants('T & false', binary: true);
+    expect(span.toPlainText(), '1 & 0');
+    expect(colorOf(span, '1'), colors.trueColor);
+    expect(colorOf(span, '0'), colors.falseColor);
+    // Without it the text is left exactly as written.
+    expect(colors.highlightConstants('T & false').toPlainText(), 'T & false');
+  });
+
   testWidgets('T and F symbol buttons are coloured', (tester) async {
     await pumpApp(tester);
     Text button(String symbol) => tester.widget<Text>(
