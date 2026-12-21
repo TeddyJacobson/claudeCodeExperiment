@@ -150,7 +150,7 @@ class _TruthTableScreenState extends State<TruthTableScreen> {
                   ),
                   SymbolToolbar(
                     onInsert: _insertSymbol,
-                    useBinary: AppSettingsScope.of(context).useBinary,
+                    useBinary: AppSettings.of(context).useBinary,
                   ),
                 ],
               ),
@@ -222,7 +222,7 @@ class _TruthTableScreenState extends State<TruthTableScreen> {
                 label: Text.rich(
                   TruthColors.of(context).highlightConstants(
                     '${column.header}:  ${column.classification.label}',
-                    binary: AppSettingsScope.of(context).useBinary,
+                    binary: AppSettings.of(context).useBinary,
                   ),
                 ),
               ),
@@ -231,7 +231,7 @@ class _TruthTableScreenState extends State<TruthTableScreen> {
         const SizedBox(height: 8),
         TruthTableView(
           table: table,
-          useBinary: AppSettingsScope.of(context).useBinary,
+          useBinary: AppSettings.of(context).useBinary,
         ),
       ],
     );

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'ui/models/app_settings.dart';
+import 'ui/models/notifier_scope.dart';
 import 'ui/screens/home_shell.dart';
 import 'ui/theme/app_theme.dart';
 
@@ -37,8 +38,8 @@ class _DiscreteMathAppState extends State<DiscreteMathApp> {
   @override
   Widget build(BuildContext context) {
     // Above MaterialApp so every screen (and dialog) can read the settings.
-    return AppSettingsScope(
-      settings: _settings,
+    return NotifierScope<AppSettings>(
+      notifier: _settings,
       child: ListenableBuilder(
         listenable: _settings,
         builder: (context, _) => MaterialApp(

@@ -10,7 +10,7 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final settings = AppSettingsScope.of(context);
+    final settings = AppSettings.of(context);
     final truthColors = TruthColors.of(context);
 
     // Label like "T / F" with the constants in their truth colours.

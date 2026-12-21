@@ -1,13 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'notifier_scope.dart';
+
 /// The user's app-wide choices (Settings screen), saved on the device.
 ///
-/// Widgets read it with [AppSettingsScope.of], which also rebuilds them
-/// when a setting changes.
+/// Widgets read it with [AppSettings.of], which also rebuilds them when a
+/// setting changes.
 class AppSettings extends ChangeNotifier {
   /// In-memory settings that are not saved (the default for tests).
   AppSettings({this._themeMode = ThemeMode.system, this._useBinary = false});
+
+  /// The app's settings (provided by a [NotifierScope] at the root).
+  static AppSettings of(BuildContext context) =>
+      NotifierScope.of<AppSettings>(context);
 
   // Storage keys. 'theme_mode' holds 'light' or 'dark'; nothing stored
   // means the user never chose, so the app follows the phone.
@@ -63,17 +69,4 @@ class AppSettings extends ChangeNotifier {
     notifyListeners();
     _prefs?.setBool(_binaryKey, value);
   }
-}
-
-/// Makes [AppSettings] available to every widget below it.
-class AppSettingsScope extends InheritedNotifier<AppSettings> {
-  const AppSettingsScope({
-    super.key,
-    required AppSettings settings,
-    required super.child,
-  }) : super(notifier: settings);
-
-  /// The nearest settings; the caller rebuilds whenever they change.
-  static AppSettings of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<AppSettingsScope>()!.notifier!;
 }
