@@ -2,24 +2,30 @@ import 'package:flutter/material.dart';
 
 import 'ui/models/app_settings.dart';
 import 'ui/models/notifier_scope.dart';
+import 'ui/models/table_library.dart';
 import 'ui/screens/home_shell.dart';
 import 'ui/theme/app_theme.dart';
 
 Future<void> main() async {
   // Needed before touching platform storage ahead of runApp.
   WidgetsFlutterBinding.ensureInitialized();
-  // Read saved settings first so the app opens in the chosen theme, with
-  // no flash of the other one.
-  runApp(DiscreteMathApp(settings: await AppSettings.load()));
+  // Read saved data first so the app opens in the chosen theme (no flash
+  // of the other one) with the saved tables already listed.
+  final (settings, library) = await (
+    AppSettings.load(),
+    TableLibrary.load(),
+  ).wait;
+  runApp(DiscreteMathApp(settings: settings, library: library));
 }
 
-/// Root widget: provides the app settings and sets up theming.
+/// Root widget: provides the settings and saved tables, and sets up theming.
 class DiscreteMathApp extends StatefulWidget {
-  /// [settings] defaults to unsaved in-memory settings, which keeps widget
-  /// tests free of platform storage; [main] passes the saved ones.
-  const DiscreteMathApp({super.key, this.settings});
+  /// Anything not passed defaults to unsaved in-memory data, which keeps
+  /// widget tests free of platform storage; [main] passes the saved data.
+  const DiscreteMathApp({super.key, this.settings, this.library});
 
   final AppSettings? settings;
+  final TableLibrary? library;
 
   @override
   State<DiscreteMathApp> createState() => _DiscreteMathAppState();
@@ -27,28 +33,33 @@ class DiscreteMathApp extends StatefulWidget {
 
 class _DiscreteMathAppState extends State<DiscreteMathApp> {
   late final AppSettings _settings = widget.settings ?? AppSettings();
+  late final TableLibrary _library = widget.library ?? TableLibrary();
 
   @override
   void dispose() {
-    // Only dispose settings this widget created itself.
+    // Only dispose what this widget created itself.
     if (widget.settings == null) _settings.dispose();
+    if (widget.library == null) _library.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    // Above MaterialApp so every screen (and dialog) can read the settings.
+    // Above MaterialApp so every screen (and dialog) can read them.
     return NotifierScope<AppSettings>(
       notifier: _settings,
-      child: ListenableBuilder(
-        listenable: _settings,
-        builder: (context, _) => MaterialApp(
-          title: 'Propositional Logic Solver',
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.light(),
-          darkTheme: AppTheme.dark(),
-          themeMode: _settings.themeMode,
-          home: const HomeShell(),
+      child: NotifierScope<TableLibrary>(
+        notifier: _library,
+        child: ListenableBuilder(
+          listenable: _settings,
+          builder: (context, _) => MaterialApp(
+            title: 'Propositional Logic Solver',
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.light(),
+            darkTheme: AppTheme.dark(),
+            themeMode: _settings.themeMode,
+            home: const HomeShell(),
+          ),
         ),
       ),
     );
