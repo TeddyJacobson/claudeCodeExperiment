@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'editor_helpers.dart';
+import 'helpers.dart';
 
 void main() {
   // Regression: on web, the table measured column widths before the

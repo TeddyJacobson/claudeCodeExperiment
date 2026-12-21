@@ -28,8 +28,6 @@ class PropositionField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Just the outlined field and a trash button beside it; no extra
-    // container border around the pair.
     return Row(
       // Top-aligned so the button stays beside the field, not centred
       // against the field plus its error text.

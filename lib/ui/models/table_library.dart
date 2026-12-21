@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'device_storage.dart';
 import 'notifier_scope.dart';
 import 'saved_table.dart';
 
@@ -26,18 +27,14 @@ class TableLibrary extends ChangeNotifier {
 
   final Map<String, SavedTable> _tables;
 
-  /// Reads the saved tables, and saves every later change.
+  /// Reads the saved tables, and saves every later change (or starts
+  /// empty and unsaved if device storage can't be opened).
   ///
   /// Entries that can't be read are skipped rather than failing the whole
-  /// library, and if storage can't be opened the library starts empty
-  /// (unsaved): a storage problem must never stop the app from starting.
+  /// library.
   static Future<TableLibrary> load() async {
-    final SharedPreferences prefs;
-    try {
-      prefs = await SharedPreferences.getInstance();
-    } catch (_) {
-      return TableLibrary();
-    }
+    final prefs = await openDeviceStorage();
+    if (prefs == null) return TableLibrary();
     final tables = <SavedTable>[];
     try {
       for (final entry in jsonDecode(prefs.getString(_key) ?? '[]') as List) {
@@ -59,9 +56,6 @@ class TableLibrary extends ChangeNotifier {
   List<SavedTable> get tables =>
       _tables.values.toList()
         ..sort((a, b) => b.lastEdited.compareTo(a.lastEdited));
-
-  /// The table with [id], or null.
-  SavedTable? operator [](String id) => _tables[id];
 
   /// Adds [table], or replaces the saved one with the same id.
   void save(SavedTable table) {

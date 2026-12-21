@@ -9,6 +9,10 @@ import '../theme/truth_colors.dart';
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
+  /// "1 saved truth table" / "3 saved truth tables".
+  static String _savedTables(int count) =>
+      '$count saved truth ${count == 1 ? 'table' : 'tables'}';
+
   /// Asks for confirmation, then deletes every saved truth table.
   Future<void> _confirmDeleteAll(
     BuildContext context,
@@ -22,9 +26,8 @@ class SettingsScreen extends StatelessWidget {
         icon: Icon(Icons.warning_amber_rounded, color: colors.error),
         title: const Text('Delete all truth tables?'),
         content: Text(
-          'All $count saved truth ${count == 1 ? 'table' : 'tables'} will be '
-          'permanently deleted from this device. You will lose all of this '
-          "data and it can't be undone.",
+          'All ${_savedTables(count)} will be permanently deleted from this '
+          "device. You will lose all of this data and it can't be undone.",
         ),
         actions: [
           TextButton(
@@ -108,9 +111,7 @@ class SettingsScreen extends StatelessWidget {
               style: TextStyle(color: error),
             ),
             subtitle: Text(
-              count == 0
-                  ? 'No saved truth tables'
-                  : '$count saved ${count == 1 ? 'table' : 'tables'}',
+              count == 0 ? 'No saved truth tables' : _savedTables(count),
             ),
             onTap: () => _confirmDeleteAll(context, library),
           ),

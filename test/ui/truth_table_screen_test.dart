@@ -2,13 +2,12 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'editor_helpers.dart';
+import 'helpers.dart';
 
 void main() {
   testWidgets('typing a proposition updates the table', (tester) async {
+    // openNewTable types "p -> q", shown with logic symbols.
     await openNewTable(tester);
-
-    // Default example.
     expect(find.text('p → q'), findsOneWidget);
 
     await tester.enterText(propositionFields, 'p || ~p');

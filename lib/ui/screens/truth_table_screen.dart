@@ -211,6 +211,7 @@ class _TruthTableScreenState extends State<TruthTableScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final useBinary = AppSettings.of(context).useBinary;
     // Every way back (arrow, Android back gesture) goes through _leave.
     return PopScope<void>(
       canPop: false,
@@ -283,7 +284,7 @@ class _TruthTableScreenState extends State<TruthTableScreen> {
                     ),
                     SymbolToolbar(
                       onInsert: _insertSymbol,
-                      useBinary: AppSettings.of(context).useBinary,
+                      useBinary: useBinary,
                     ),
                   ],
                 ),
@@ -301,7 +302,7 @@ class _TruthTableScreenState extends State<TruthTableScreen> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                _buildResult(),
+                _buildResult(useBinary),
               ],
             ),
           ),
@@ -330,7 +331,8 @@ class _TruthTableScreenState extends State<TruthTableScreen> {
   }
 
   /// Summary chips plus the table itself, or a table-wide error if any.
-  Widget _buildResult() {
+  /// [useBinary] shows truth values as 1/0 (the app setting).
+  Widget _buildResult(bool useBinary) {
     final table = _table;
     if (table == null) {
       // Nothing to show until a proposition parses, unless the table as a
@@ -360,17 +362,14 @@ class _TruthTableScreenState extends State<TruthTableScreen> {
                 label: Text.rich(
                   TruthColors.of(context).highlightConstants(
                     '${column.header}:  ${column.classification.label}',
-                    binary: AppSettings.of(context).useBinary,
+                    binary: useBinary,
                   ),
                 ),
               ),
           ],
         ),
         const SizedBox(height: 8),
-        TruthTableView(
-          table: table,
-          useBinary: AppSettings.of(context).useBinary,
-        ),
+        TruthTableView(table: table, useBinary: useBinary),
       ],
     );
   }

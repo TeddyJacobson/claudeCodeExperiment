@@ -5,7 +5,7 @@ import '../theme/truth_colors.dart';
 import 'relayout_on_font_load.dart';
 import 'scrollbar_view.dart';
 
-/// Renders a [TruthTable] as a grid that scrolls in both directions.
+/// Renders a [TruthTable] as a grid that scrolls sideways when wide.
 ///
 /// Variable columns are shaded, and the columns for the propositions the
 /// user entered are highlighted so the final answer stands out from the

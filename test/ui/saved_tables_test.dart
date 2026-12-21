@@ -5,8 +5,7 @@ import 'package:discrete_math_solver/ui/screens/table_list_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'editor_helpers.dart';
-import 'phone_screen.dart';
+import 'helpers.dart';
 
 /// The table-name field in the editor's app bar.
 Finder get nameField =>
@@ -151,9 +150,8 @@ void main() {
     expect(find.text('abc'), findsOneWidget);
   });
 
-  testWidgets('long names wrap in the list, capped at 100 characters', (
-    tester,
-  ) async {
+  testWidgets('long names wrap in the list (capped at 100 characters) and '
+      'fit in the editor', (tester) async {
     usePhoneScreen(tester);
     final long = 'Very long name ' * 10; // 150 characters
     library
@@ -197,6 +195,10 @@ void main() {
             .height,
       ),
     );
+
+    // The editor's name field copes with it on a phone too.
+    await tapAndSettle(tester, shown);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('a long list shows a scrollbar', (tester) async {
@@ -239,7 +241,7 @@ void main() {
     }
     await tester.pumpWidget(DiscreteMathApp(library: library));
     await tapAndSettle(tester, find.byIcon(Icons.settings_outlined));
-    expect(find.text('3 saved tables'), findsOneWidget);
+    expect(find.text('3 saved truth tables'), findsOneWidget);
 
     // Cancel keeps everything.
     await tapAndSettle(tester, find.text('Delete all truth tables'));
@@ -267,23 +269,5 @@ void main() {
     // And the list page is empty.
     await tapAndSettle(tester, find.byIcon(Icons.table_chart_outlined));
     expect(find.text('Table a'), findsNothing);
-  });
-
-  testWidgets('list and editor fit on a phone with a long name', (
-    tester,
-  ) async {
-    usePhoneScreen(tester);
-    library.save(
-      SavedTable(
-        id: 'a',
-        name: 'A very long truth table name that will not fit on one line',
-        propositions: const ['p'],
-        lastEdited: DateTime.now(),
-      ),
-    );
-    await tester.pumpWidget(DiscreteMathApp(library: library));
-    expect(tester.takeException(), isNull);
-    await tapAndSettle(tester, find.textContaining('A very long'));
-    expect(tester.takeException(), isNull);
   });
 }

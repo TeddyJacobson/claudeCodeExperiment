@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'device_storage.dart';
 import 'notifier_scope.dart';
 
 /// The user's app-wide choices (Settings screen), saved on the device.
@@ -23,17 +24,11 @@ class AppSettings extends ChangeNotifier {
   /// Where changes are saved; null means they are kept in memory only.
   SharedPreferences? _prefs;
 
-  /// Reads the saved settings, and saves every later change.
-  ///
-  /// If device storage can't be opened the defaults are used (unsaved):
-  /// a storage problem must never stop the app from starting.
+  /// Reads the saved settings, and saves every later change (or uses
+  /// unsaved defaults if device storage can't be opened).
   static Future<AppSettings> load() async {
-    final SharedPreferences prefs;
-    try {
-      prefs = await SharedPreferences.getInstance();
-    } catch (_) {
-      return AppSettings();
-    }
+    final prefs = await openDeviceStorage();
+    if (prefs == null) return AppSettings();
     final themeMode = switch (prefs.getString(_themeKey)) {
       'light' => ThemeMode.light,
       'dark' => ThemeMode.dark,
@@ -61,7 +56,8 @@ class AppSettings extends ChangeNotifier {
     }
   }
 
-  /// Show truth values as 1/0 instead of T/F (table and symbol buttons).
+  /// Show truth values as 1/0 instead of T/F (table values and headers,
+  /// summary chips and the True/False symbol buttons).
   bool get useBinary => _useBinary;
   set useBinary(bool value) {
     if (value == _useBinary) return;

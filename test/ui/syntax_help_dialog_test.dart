@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'editor_helpers.dart';
-
-import 'phone_screen.dart';
+import 'helpers.dart';
 
 void main() {
   testWidgets('help dialog shows a ruled notation table', (tester) async {
