@@ -42,6 +42,16 @@ void main() {
     expect((await TableLibrary.load()).tables, isEmpty);
   });
 
+  test('deleteAll empties the saved library', () async {
+    SharedPreferences.setMockInitialValues({});
+    final library = await TableLibrary.load()
+      ..save(table('a'))
+      ..save(table('b'))
+      ..deleteAll();
+    expect(library.tables, isEmpty);
+    expect((await TableLibrary.load()).tables, isEmpty);
+  });
+
   test('most recently edited first', () {
     final library = TableLibrary([
       table('old', day: 1),

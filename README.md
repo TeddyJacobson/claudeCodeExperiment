@@ -22,6 +22,8 @@ only) is the main target; the web build still works but is secondary.
   whether truth values show as T/F or 1/0. The 1/0 choice applies to the
   table values, column headers, summary chips and the True/False symbol
   buttons. Both settings are saved on the device and restored at launch.
+  Settings also has **Delete all truth tables**, which warns that the data
+  will be permanently lost before deleting anything.
 - **Syntax help** – the ? button lists every connective and the ways to
   type it.
 

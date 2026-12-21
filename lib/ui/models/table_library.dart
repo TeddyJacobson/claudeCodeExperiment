@@ -74,6 +74,13 @@ class TableLibrary extends ChangeNotifier {
     if (_tables.remove(id) != null) _changed();
   }
 
+  /// Removes every saved table.
+  void deleteAll() {
+    if (_tables.isEmpty) return;
+    _tables.clear();
+    _changed();
+  }
+
   void _changed() {
     notifyListeners();
     _prefs?.setString(

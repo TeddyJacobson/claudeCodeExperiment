@@ -226,6 +226,49 @@ void main() {
     expect(find.text('Table 0'), findsOneWidget);
   });
 
+  testWidgets('Settings can delete all tables after a warning', (tester) async {
+    for (final id in ['a', 'b', 'c']) {
+      library.save(
+        SavedTable(
+          id: id,
+          name: 'Table $id',
+          propositions: const ['p'],
+          lastEdited: DateTime.now(),
+        ),
+      );
+    }
+    await tester.pumpWidget(DiscreteMathApp(library: library));
+    await tapAndSettle(tester, find.byIcon(Icons.settings_outlined));
+    expect(find.text('3 saved tables'), findsOneWidget);
+
+    // Cancel keeps everything.
+    await tapAndSettle(tester, find.text('Delete all truth tables'));
+    expect(find.text('Delete all truth tables?'), findsOneWidget);
+    expect(find.textContaining('lose all of this data'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Cancel'));
+    expect(library.tables, hasLength(3));
+
+    // Confirming deletes them all.
+    await tapAndSettle(tester, find.text('Delete all truth tables'));
+    await tapAndSettle(tester, find.text('Delete all'));
+    expect(library.tables, isEmpty);
+    expect(find.text('Deleted all truth tables'), findsOneWidget);
+
+    // Nothing left: the option is disabled.
+    expect(find.text('No saved truth tables'), findsOneWidget);
+    final tile = tester.widget<ListTile>(
+      find.ancestor(
+        of: find.text('Delete all truth tables'),
+        matching: find.byType(ListTile),
+      ),
+    );
+    expect(tile.enabled, isFalse);
+
+    // And the list page is empty.
+    await tapAndSettle(tester, find.byIcon(Icons.table_chart_outlined));
+    expect(find.text('Table a'), findsNothing);
+  });
+
   testWidgets('list and editor fit on a phone with a long name', (
     tester,
   ) async {

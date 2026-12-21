@@ -1,17 +1,63 @@
 import 'package:flutter/material.dart';
 
 import '../models/app_settings.dart';
+import '../models/table_library.dart';
 import '../theme/truth_colors.dart';
 
 /// App-wide choices: theme (light, dark, or the phone's default) and how
-/// truth values are shown (T/F or 1/0).
+/// truth values are shown (T/F or 1/0), plus deleting all saved tables.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
+
+  /// Asks for confirmation, then deletes every saved truth table.
+  Future<void> _confirmDeleteAll(
+    BuildContext context,
+    TableLibrary library,
+  ) async {
+    final count = library.tables.length;
+    final colors = Theme.of(context).colorScheme;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        icon: Icon(Icons.warning_amber_rounded, color: colors.error),
+        title: const Text('Delete all truth tables?'),
+        content: Text(
+          'All $count saved truth ${count == 1 ? 'table' : 'tables'} will be '
+          'permanently deleted from this device. You will lose all of this '
+          "data and it can't be undone.",
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: colors.error,
+              foregroundColor: colors.onError,
+            ),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete all'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    library.deleteAll();
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text('Deleted all truth tables')));
+  }
 
   @override
   Widget build(BuildContext context) {
     final settings = AppSettings.of(context);
     final truthColors = TruthColors.of(context);
+    final library = TableLibrary.of(context);
+    final count = library.tables.length;
+    // Red while there is something to delete; null lets the disabled row
+    // grey out normally.
+    final error = count > 0 ? Theme.of(context).colorScheme.error : null;
 
     // Label like "T / F" with the constants in their truth colours.
     Widget valuesLabel(String t, String f) => Text.rich(
@@ -50,6 +96,23 @@ class SettingsScreen extends StatelessWidget {
             ],
             selected: settings.useBinary,
             onChanged: (binary) => settings.useBinary = binary,
+          ),
+          const Divider(),
+          // Destructive, so it is red and always asks first. Disabled when
+          // there is nothing to delete.
+          ListTile(
+            enabled: count > 0,
+            leading: Icon(Icons.delete_forever_outlined, color: error),
+            title: Text(
+              'Delete all truth tables',
+              style: TextStyle(color: error),
+            ),
+            subtitle: Text(
+              count == 0
+                  ? 'No saved truth tables'
+                  : '$count saved ${count == 1 ? 'table' : 'tables'}',
+            ),
+            onTap: () => _confirmDeleteAll(context, library),
           ),
         ],
       ),
