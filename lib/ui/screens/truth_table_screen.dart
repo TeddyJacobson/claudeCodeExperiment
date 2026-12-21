@@ -219,6 +219,10 @@ class _TruthTableScreenState extends State<TruthTableScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
+          // Always the colour Material uses once content scrolls under the
+          // bar, so the bar stands apart from the editor even at the top.
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
+          scrolledUnderElevation: 0,
           leading: BackButton(onPressed: _leave),
           centerTitle: true,
           // The table's name, edited in place.

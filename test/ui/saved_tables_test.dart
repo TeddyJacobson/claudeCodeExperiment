@@ -33,6 +33,12 @@ void main() {
     // The editor: back arrow, name in the middle, Save on the right.
     expect(find.byType(BackButton), findsOneWidget);
     expect(find.text('Truth Table Generator'), findsNothing);
+    // The bar is shaded apart from the page, before any scrolling.
+    final bar = tester.widget<AppBar>(find.byType(AppBar).last);
+    final colors = Theme.of(tester.element(find.byType(AppBar).last))
+        .colorScheme;
+    expect(bar.backgroundColor, colors.surfaceContainer);
+    expect(bar.backgroundColor, isNot(colors.surface));
     await tester.enterText(nameField, 'Conjunction');
     await tapAndSettle(tester, find.text('Save'));
     expect(find.text('Saved "Conjunction"'), findsOneWidget);
