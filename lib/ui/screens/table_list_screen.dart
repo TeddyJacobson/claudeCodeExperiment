@@ -4,6 +4,7 @@ import '../models/notifier_scope.dart';
 import '../models/saved_table.dart';
 import '../models/table_library.dart';
 import '../utils/last_edited.dart';
+import '../utils/shorten_name.dart';
 import 'truth_table_screen.dart';
 
 /// The Truth Table tab: a "Create new" button above every saved table,
@@ -105,11 +106,8 @@ class _SavedTableTile extends StatelessWidget {
               horizontal: 16,
               vertical: 4,
             ),
-            title: Text(
-              table.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+            // Long names wrap (the row grows) up to a length cap.
+            title: Text(shortenName(table.name)),
             trailing: Text(
               'Last edited ${formatLastEdited(table.lastEdited)}',
               style: Theme.of(context).textTheme.bodySmall,

@@ -150,6 +150,54 @@ void main() {
     expect(find.text('abc'), findsOneWidget);
   });
 
+  testWidgets('long names wrap in the list, capped at 100 characters', (
+    tester,
+  ) async {
+    usePhoneScreen(tester);
+    final long = 'Very long name ' * 10; // 150 characters
+    library
+      ..save(
+        SavedTable(
+          id: 'short',
+          name: 'Short',
+          propositions: const ['p'],
+          lastEdited: DateTime.now(),
+        ),
+      )
+      ..save(
+        SavedTable(
+          id: 'long',
+          name: long,
+          propositions: const ['p'],
+          lastEdited: DateTime.now(),
+        ),
+      );
+    await tester.pumpWidget(DiscreteMathApp(library: library));
+    expect(tester.takeException(), isNull);
+
+    final shown = find.textContaining('Very long name');
+    expect(
+      tester.widget<Text>(shown).data,
+      '${long.substring(0, 100).trimRight()}...',
+    );
+    // The row grew to fit the wrapped name.
+    expect(
+      tester
+          .getSize(find.ancestor(of: shown, matching: find.byType(ListTile)))
+          .height,
+      greaterThan(
+        tester
+            .getSize(
+              find.ancestor(
+                of: find.text('Short'),
+                matching: find.byType(ListTile),
+              ),
+            )
+            .height,
+      ),
+    );
+  });
+
   testWidgets('list and editor fit on a phone with a long name', (
     tester,
   ) async {
