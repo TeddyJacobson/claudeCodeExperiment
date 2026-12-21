@@ -5,13 +5,19 @@ only) is the main target; the web build still works but is secondary.
 
 ## Current features
 
-- **Truth tables** – add one or more propositions, each in its own field, and get a
+- **Saved truth tables** – the Truth Table tab lists every saved table
+  (name and when it was last edited, newest first) under a "Create new"
+  button. Tap one to open it; swipe it left to delete it (with Undo).
+  Tables are saved on the device.
+- **Truth table editor** – back arrow, the table's name (editable) and a
+  Save button along the top. Leaving with unsaved changes asks whether to
+  save or discard them. Add one or more propositions, each in its own field, and get a
   live truth table, with optional intermediate "step" columns and a
   tautology / contradiction / contingency verdict for each proposition.
   The whole page scrolls, so any number of propositions fits on a phone;
   wide tables scroll sideways. Scrollbars stay visible when there is more.
-- **Bottom navigation bar** – Truth Table and Settings tabs. Switching
-  tabs keeps what you typed.
+- **Bottom navigation bar** – Truth Table (the saved list) and Settings
+  tabs.
 - **Settings** – theme (Light, Dark, or Default to follow the phone) and
   whether truth values show as T/F or 1/0. The 1/0 choice applies to the
   table values, column headers, summary chips and the True/False symbol
@@ -47,13 +53,15 @@ lib/
     parse_exception.dart    Error with column info
     truth_table.dart        Builds and classifies truth tables
   ui/
-    screens/                Full pages (home shell with nav bar, truth
-                            table, settings)
+    screens/                Full pages (home shell with nav bar, saved
+                            table list, truth table editor, settings)
     widgets/                Reusable pieces (proposition field, symbol bar,
                             table, scroll view, syntax help dialog)
-    models/                 UI state (proposition fields, saved app settings)
+    models/                 UI state and saved data (proposition fields,
+                            app settings, saved tables library)
     theme/                  Colours and fonts
-    utils/                  Small helpers (text insertion, T/F highlighting)
+    utils/                  Small helpers (text insertion, T/F highlighting,
+                            "last edited" labels)
 assets/                     Bundled fonts (with licences) and the app icon
 tool/                       One-off scripts (font metric patch)
 test/                       Unit tests (logic/) and widget tests (ui/)
