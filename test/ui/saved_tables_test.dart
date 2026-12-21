@@ -1,6 +1,7 @@
 import 'package:discrete_math_solver/main.dart';
 import 'package:discrete_math_solver/ui/models/saved_table.dart';
 import 'package:discrete_math_solver/ui/models/table_library.dart';
+import 'package:discrete_math_solver/ui/screens/table_list_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -196,6 +197,33 @@ void main() {
             .height,
       ),
     );
+  });
+
+  testWidgets('a long list shows a scrollbar', (tester) async {
+    usePhoneScreen(tester);
+    for (var i = 0; i < 30; i++) {
+      library.save(
+        SavedTable(
+          id: '$i',
+          name: 'Table $i',
+          propositions: const ['p'],
+          lastEdited: DateTime(2026, 12, 1, 0, i),
+        ),
+      );
+    }
+    await tester.pumpWidget(DiscreteMathApp(library: library));
+    final listBar = find.descendant(
+      of: find.byType(TableListScreen),
+      matching: find.byType(Scrollbar),
+    );
+    expect(tester.widget<Scrollbar>(listBar).thumbVisibility, isTrue);
+    final list = tester.state<ScrollableState>(
+      find.descendant(of: listBar, matching: find.byType(Scrollable)),
+    );
+    expect(list.position.maxScrollExtent, greaterThan(0));
+    // Scrolling reaches the oldest table.
+    await tester.scrollUntilVisible(find.text('Table 0'), 300);
+    expect(find.text('Table 0'), findsOneWidget);
   });
 
   testWidgets('list and editor fit on a phone with a long name', (

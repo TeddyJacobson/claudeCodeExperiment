@@ -5,6 +5,7 @@ import '../models/saved_table.dart';
 import '../models/table_library.dart';
 import '../utils/last_edited.dart';
 import '../utils/shorten_name.dart';
+import '../widgets/scrollbar_view.dart';
 import 'truth_table_screen.dart';
 
 /// The Truth Table tab: a "Create new" button above every saved table,
@@ -29,7 +30,8 @@ class TableListScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Truth Table Generator')),
-      body: ListView.builder(
+      // Scrollbar stays visible once the list is longer than the screen.
+      body: ScrollbarView.builder(
         padding: const EdgeInsets.all(16),
         // Index 0 is the button; the saved tables follow.
         itemCount: tables.length + 1,
