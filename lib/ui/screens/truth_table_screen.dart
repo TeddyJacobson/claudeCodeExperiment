@@ -312,14 +312,18 @@ class _TruthTableScreenState extends State<TruthTableScreen> {
     );
   }
 
-  /// Summary chips plus the table itself, or a message when there is none.
+  /// Summary chips plus the table itself, or a table-wide error if any.
   Widget _buildResult() {
     final table = _table;
     if (table == null) {
+      // Nothing to show until a proposition parses, unless the table as a
+      // whole failed (e.g. too many variables).
+      final error = _tableError;
+      if (error == null) return const SizedBox.shrink();
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 24),
         child: Text(
-          _tableError ?? 'Enter a proposition above.',
+          error,
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.bodyLarge,
         ),

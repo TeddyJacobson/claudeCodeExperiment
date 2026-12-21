@@ -30,32 +30,20 @@ class TableListScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('Truth Table Generator')),
       body: ListView.builder(
         padding: const EdgeInsets.all(16),
-        // Index 0 is the button (and the empty-list hint); tables follow.
+        // Index 0 is the button; the saved tables follow.
         itemCount: tables.length + 1,
         itemBuilder: (context, i) {
           if (i == 0) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(52),
-                  ),
-                  onPressed: () => openEditor(context),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Create new'),
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
                 ),
-                const SizedBox(height: 16),
-                if (tables.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text(
-                      'Saved truth tables will appear here.',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodyLarge,
-                    ),
-                  ),
-              ],
+                onPressed: () => openEditor(context),
+                icon: const Icon(Icons.add),
+                label: const Text('Create new'),
+              ),
             );
           }
           return _SavedTableTile(table: tables[i - 1]);
