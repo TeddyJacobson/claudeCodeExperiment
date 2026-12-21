@@ -1,7 +1,8 @@
-import 'package:discrete_math_solver/main.dart';
 import 'package:discrete_math_solver/ui/widgets/truth_table_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'editor_helpers.dart';
 
 import 'phone_screen.dart';
 
@@ -13,18 +14,18 @@ void main() {
   ) async {
     usePhoneScreen(tester);
 
-    await tester.pumpWidget(const DiscreteMathApp());
+    await openNewTable(tester);
     for (var i = 0; i < 7; i++) {
       await tester.ensureVisible(find.text('Add proposition'));
       await tester.tap(find.text('Add proposition'));
       await tester.pumpAndSettle();
       await tester.enterText(
-        find.byType(TextField).last,
+        propositionFields.last,
         'p & q || ${i.isEven ? 'T' : 'F'}',
       );
       await tester.pumpAndSettle();
     }
-    expect(find.byType(TextField), findsNWidgets(8));
+    expect(propositionFields, findsNWidgets(8));
     expect(tester.takeException(), isNull); // no RenderFlex overflow
 
     // The page (not just the table) is scrollable, and its scrollbar is
@@ -37,12 +38,11 @@ void main() {
     expect(page.position.maxScrollExtent, greaterThan(0));
 
     // Scrolling the page all the way down brings the table's last row
-    // on screen (above the bottom navigation bar).
+    // on screen (the editor is full screen, with no bottom bar).
     page.position.jumpTo(page.position.maxScrollExtent);
     await tester.pumpAndSettle();
     final tableBottom = tester.getBottomLeft(find.byType(TruthTableView)).dy;
-    final barTop = tester.getTopLeft(find.byType(NavigationBar)).dy;
-    expect(tableBottom, lessThanOrEqualTo(barTop));
+    expect(tableBottom, lessThanOrEqualTo(phoneSize.height));
   });
 
   testWidgets('wide table scrolls sideways with a visible scrollbar', (
@@ -50,9 +50,9 @@ void main() {
   ) async {
     usePhoneScreen(tester);
 
-    await tester.pumpWidget(const DiscreteMathApp());
+    await openNewTable(tester);
     await tester.enterText(
-      find.byType(TextField),
+      propositionFields,
       '(a & b) || (c & d) -> (e <-> f) xor (g || h)',
     );
     await tester.pumpAndSettle();

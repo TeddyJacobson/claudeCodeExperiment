@@ -1,0 +1,26 @@
+import 'package:discrete_math_solver/main.dart';
+import 'package:discrete_math_solver/ui/widgets/proposition_field.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// The proposition text fields (not the table-name field in the app bar).
+Finder get propositionFields => find.descendant(
+  of: find.byType(PropositionField),
+  matching: find.byType(TextField),
+);
+
+/// Starts [app], taps "Create new" and types [text] into the editor's
+/// first proposition (skipped when empty).
+Future<void> openNewTable(
+  WidgetTester tester, {
+  String text = 'p -> q',
+  Widget app = const DiscreteMathApp(),
+}) async {
+  await tester.pumpWidget(app);
+  await tester.tap(find.text('Create new'));
+  await tester.pumpAndSettle();
+  if (text.isNotEmpty) {
+    await tester.enterText(propositionFields, text);
+    await tester.pumpAndSettle();
+  }
+}

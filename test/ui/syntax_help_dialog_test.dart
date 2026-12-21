@@ -1,6 +1,7 @@
-import 'package:discrete_math_solver/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'editor_helpers.dart';
 
 import 'phone_screen.dart';
 
@@ -8,7 +9,7 @@ void main() {
   testWidgets('help dialog shows a ruled notation table', (tester) async {
     usePhoneScreen(tester);
 
-    await tester.pumpWidget(const DiscreteMathApp());
+    await openNewTable(tester);
     await tester.tap(find.byTooltip('Syntax help'));
     await tester.pumpAndSettle();
 

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'settings_screen.dart';
-import 'truth_table_screen.dart';
+import 'table_list_screen.dart';
 
 /// The app's top-level layout: the current page plus a bottom navigation
 /// bar (Truth Table, Settings).
@@ -18,11 +18,11 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // IndexedStack keeps every page alive, so propositions typed on the
-      // truth table survive a trip to Settings and back.
+      // IndexedStack keeps each tab alive (e.g. the list's scroll position)
+      // while the other one is shown.
       body: IndexedStack(
         index: _page,
-        children: const [TruthTableScreen(), SettingsScreen()],
+        children: const [TableListScreen(), SettingsScreen()],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _page,

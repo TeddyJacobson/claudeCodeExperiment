@@ -1,7 +1,8 @@
-import 'package:discrete_math_solver/main.dart';
 import 'package:discrete_math_solver/ui/theme/truth_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'editor_helpers.dart';
 
 /// Colour of the span covering [text] inside [span], or null if none.
 Color? colorOf(InlineSpan span, String text) {
@@ -20,18 +21,23 @@ void main() {
   late TruthColors colors;
 
   Future<void> pumpApp(WidgetTester tester) async {
-    await tester.pumpWidget(const DiscreteMathApp());
+    await openNewTable(tester);
     colors = TruthColors.of(tester.element(find.byType(Scaffold).last));
   }
 
   testWidgets('proposition fields colour T green and F red', (tester) async {
     await pumpApp(tester);
-    await tester.enterText(find.byType(TextField), 'T & p | F');
+    await tester.enterText(propositionFields, 'T & p | F');
     await tester.pump();
 
-    final field = tester.widget<EditableText>(find.byType(EditableText));
+    final field = tester.widget<EditableText>(
+      find.descendant(
+        of: propositionFields,
+        matching: find.byType(EditableText),
+      ),
+    );
     final span = field.controller.buildTextSpan(
-      context: tester.element(find.byType(EditableText)),
+      context: tester.element(propositionFields),
       withComposing: false,
     );
     expect(colorOf(span, 'T'), colors.trueColor);

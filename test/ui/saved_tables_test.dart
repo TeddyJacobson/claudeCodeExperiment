@@ -1,0 +1,159 @@
+import 'package:discrete_math_solver/main.dart';
+import 'package:discrete_math_solver/ui/models/saved_table.dart';
+import 'package:discrete_math_solver/ui/models/table_library.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'editor_helpers.dart';
+import 'phone_screen.dart';
+
+/// The table-name field in the editor's app bar.
+Finder get nameField =>
+    find.descendant(of: find.byType(AppBar), matching: find.byType(TextField));
+
+Future<void> tapAndSettle(WidgetTester tester, Finder finder) async {
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  late TableLibrary library;
+
+  setUp(() => library = TableLibrary());
+  tearDown(() => library.dispose());
+
+  testWidgets('create, name and save a table; it appears in the list', (
+    tester,
+  ) async {
+    await openNewTable(
+      tester,
+      text: 'p & q',
+      app: DiscreteMathApp(library: library),
+    );
+    // The editor: back arrow, name in the middle, Save on the right.
+    expect(find.byType(BackButton), findsOneWidget);
+    expect(find.text('Truth Table Generator'), findsNothing);
+    await tester.enterText(nameField, 'Conjunction');
+    await tapAndSettle(tester, find.text('Save'));
+    expect(find.text('Saved "Conjunction"'), findsOneWidget);
+    expect(library.tables.single.propositions, ['p & q']);
+
+    // Saved, so going back needs no confirmation.
+    await tapAndSettle(tester, find.byType(BackButton));
+    expect(find.text('Truth Table Generator'), findsOneWidget);
+    expect(find.text('Conjunction'), findsOneWidget);
+    expect(find.text('Last edited Just now'), findsOneWidget);
+  });
+
+  testWidgets('tapping a saved table reopens it in the editor', (tester) async {
+    library.save(
+      SavedTable(
+        id: 'x',
+        name: 'XYZ',
+        propositions: const ['p -> q', 'q -> r'],
+        showSteps: false,
+        lastEdited: DateTime(2026, 12, 1),
+      ),
+    );
+    await tester.pumpWidget(DiscreteMathApp(library: library));
+    expect(find.text('Last edited Dec 1, 2026'), findsOneWidget);
+
+    await tapAndSettle(tester, find.text('XYZ'));
+    expect(propositionFields, findsNWidgets(2));
+    expect(find.text('q -> r'), findsOneWidget);
+    expect(find.text('XYZ'), findsOneWidget); // in the name field
+    final steps = tester.widget<FilterChip>(find.byType(FilterChip));
+    expect(steps.selected, isFalse);
+
+    // Editing and saving updates the same entry rather than adding one.
+    await tester.enterText(propositionFields.first, 'p');
+    await tapAndSettle(tester, find.text('Save'));
+    expect(library.tables.single.propositions, ['p', 'q -> r']);
+  });
+
+  testWidgets('a blank name is saved as "Untitled"', (tester) async {
+    await openNewTable(tester, app: DiscreteMathApp(library: library));
+    await tapAndSettle(tester, find.text('Save'));
+    expect(library.tables.single.name, 'Untitled');
+  });
+
+  testWidgets('leaving with unsaved changes asks first', (tester) async {
+    await openNewTable(tester, app: DiscreteMathApp(library: library));
+
+    // Cancel stays in the editor.
+    await tapAndSettle(tester, find.byType(BackButton));
+    expect(find.text('Unsaved changes'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Cancel'));
+    expect(propositionFields, findsOneWidget);
+
+    // Discard leaves without saving (Android back gesture too).
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tapAndSettle(tester, find.text('Discard'));
+    expect(find.text('Create new'), findsOneWidget);
+    expect(library.tables, isEmpty);
+
+    // Save from the dialog saves, then leaves.
+    await tapAndSettle(tester, find.text('Create new'));
+    await tester.enterText(propositionFields, 'q');
+    await tapAndSettle(tester, find.byType(BackButton));
+    await tapAndSettle(
+      tester,
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('Save'),
+      ),
+    );
+    expect(find.text('Create new'), findsOneWidget);
+    expect(library.tables.single.propositions, ['q']);
+  });
+
+  testWidgets('an untouched new table leaves without asking', (tester) async {
+    await openNewTable(
+      tester,
+      text: '',
+      app: DiscreteMathApp(library: library),
+    );
+    await tapAndSettle(tester, find.byType(BackButton));
+    expect(find.text('Unsaved changes'), findsNothing);
+    expect(find.text('Create new'), findsOneWidget);
+  });
+
+  testWidgets('swipe deletes a table, Undo brings it back', (tester) async {
+    library.save(
+      SavedTable(
+        id: 'a',
+        name: 'abc',
+        propositions: const ['p'],
+        lastEdited: DateTime.now(),
+      ),
+    );
+    await tester.pumpWidget(DiscreteMathApp(library: library));
+    await tester.drag(find.text('abc'), const Offset(-500, 0));
+    await tester.pumpAndSettle();
+    expect(library.tables, isEmpty);
+    expect(find.text('Deleted "abc"'), findsOneWidget);
+
+    await tapAndSettle(tester, find.text('Undo'));
+    expect(library.tables.single.name, 'abc');
+    expect(find.text('abc'), findsOneWidget);
+  });
+
+  testWidgets('list and editor fit on a phone with a long name', (
+    tester,
+  ) async {
+    usePhoneScreen(tester);
+    library.save(
+      SavedTable(
+        id: 'a',
+        name: 'A very long truth table name that will not fit on one line',
+        propositions: const ['p'],
+        lastEdited: DateTime.now(),
+      ),
+    );
+    await tester.pumpWidget(DiscreteMathApp(library: library));
+    expect(tester.takeException(), isNull);
+    await tapAndSettle(tester, find.textContaining('A very long'));
+    expect(tester.takeException(), isNull);
+  });
+}
