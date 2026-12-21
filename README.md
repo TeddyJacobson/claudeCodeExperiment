@@ -11,8 +11,8 @@ only) is the main target; the web build still works but is secondary.
   Tables are saved on the device.
 - **Truth table editor** – back arrow, the table's name (editable) and a
   Save button along the top. Leaving with unsaved changes asks whether to
-  save or discard them. Add one or more propositions, each in its own field, and get a
-  live truth table, with optional intermediate "step" columns and a
+  save or discard them. Add one or more propositions, each in its own
+  field, and get a live truth table, with optional intermediate "step" columns and a
   tautology / contradiction / contingency verdict for each proposition.
   The whole page scrolls, so any number of propositions fits on a phone;
   wide tables scroll sideways. Scrollbars stay visible when there is more.
@@ -26,6 +26,9 @@ only) is the main target; the web build still works but is secondary.
   will be permanently lost before deleting anything.
 - **Syntax help** – the ? button lists every connective and the ways to
   type it.
+
+Everything is stored only on the device (with `shared_preferences`); the
+app makes no network requests.
 
 Propositions can be typed with a normal keyboard or with the symbol buttons:
 
@@ -47,7 +50,7 @@ right-associative; chains of `↑` are always shown with parentheses.
 
 ```
 lib/
-  main.dart                 App entry point and theme
+  main.dart                 Entry point: loads saved data, sets up themes
   logic/                    Pure Dart, no Flutter imports (easy to unit test)
     expression.dart         AST: evaluate, list variables, pretty-print
     lexer.dart              Text -> tokens (accepts many notations)
@@ -60,13 +63,15 @@ lib/
     widgets/                Reusable pieces (proposition field, symbol bar,
                             table, scroll view, syntax help dialog)
     models/                 UI state and saved data (proposition fields,
-                            app settings, saved tables library)
+                            app settings, saved tables library, device
+                            storage)
     theme/                  Colours and fonts
     utils/                  Small helpers (text insertion, T/F highlighting,
-                            "last edited" labels)
+                            "last edited" labels, shortening long names)
 assets/                     Bundled fonts (with licences) and the app icon
 tool/                       One-off scripts (font metric patch)
-test/                       Unit tests (logic/) and widget tests (ui/)
+test/                       Unit tests (logic/) and widget tests (ui/,
+                            shared helpers in ui/helpers.dart)
 ```
 
 ## Running
