@@ -231,8 +231,13 @@ class _TruthTableScreenState extends State<TruthTableScreen> {
             textAlign: TextAlign.center,
             textCapitalization: TextCapitalization.sentences,
             style: Theme.of(context).textTheme.titleLarge,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               hintText: 'Untitled',
+              // Faded well below real text so an unnamed table is obvious.
+              hintStyle: TextStyle(
+                color: Theme.of(context).colorScheme.onSurface
+                    .withValues(alpha: 0.35),
+              ),
               border: InputBorder.none,
               isDense: true,
             ),
@@ -243,7 +248,15 @@ class _TruthTableScreenState extends State<TruthTableScreen> {
               icon: const Icon(Icons.help_outline),
               onPressed: () => showSyntaxHelp(context),
             ),
-            TextButton(onPressed: _save, child: const Text('Save')),
+            TextButton(
+              onPressed: _save,
+              // The bundled font has no bold file, so Flutter synthesises
+              // the bold weight.
+              child: const Text(
+                'Save',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+            ),
             const SizedBox(width: 4),
           ],
         ),

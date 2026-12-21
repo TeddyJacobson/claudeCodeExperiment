@@ -39,6 +39,11 @@ void main() {
         .colorScheme;
     expect(bar.backgroundColor, colors.surfaceContainer);
     expect(bar.backgroundColor, isNot(colors.surface));
+    // Save is bold; the "Untitled" placeholder is faded.
+    final save = tester.widget<Text>(find.text('Save'));
+    expect(save.style?.fontWeight, FontWeight.bold);
+    final hint = tester.widget<TextField>(nameField).decoration!.hintStyle!;
+    expect(hint.color!.a, lessThan(0.5));
     await tester.enterText(nameField, 'Conjunction');
     await tapAndSettle(tester, find.text('Save'));
     expect(find.text('Saved "Conjunction"'), findsOneWidget);
