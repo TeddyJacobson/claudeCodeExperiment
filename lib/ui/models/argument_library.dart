@@ -4,7 +4,7 @@ import 'notifier_scope.dart';
 import 'saved_argument.dart';
 import 'saved_library.dart';
 
-/// Every saved argument (Valid Argument Solver), kept on the device.
+/// Every saved argument (Direct Proof Solver), kept on the device.
 ///
 /// Widgets read it with [ArgumentLibrary.of] and rebuild when it changes.
 class ArgumentLibrary extends SavedLibrary<SavedArgument> {

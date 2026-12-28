@@ -20,7 +20,7 @@ import '../widgets/scrollbar_view.dart';
 import '../widgets/symbol_toolbar.dart';
 import '../widgets/syntax_help_dialog.dart';
 
-/// The Valid Argument Solver editor: the user enters premises and a
+/// The Direct Proof Solver editor: the user enters premises and a
 /// conclusion, in fields that work like the truth table's propositions.
 ///
 /// The name, Save button and unsaved-changes check come from

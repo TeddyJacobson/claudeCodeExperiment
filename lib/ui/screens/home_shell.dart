@@ -10,7 +10,7 @@ import 'settings_screen.dart';
 import 'truth_table_screen.dart';
 
 /// The app's top-level layout: the current page plus a bottom navigation
-/// bar (Truth Table, Valid Argument, Settings).
+/// bar (Truth Table, Direct Proof, Settings).
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
 
@@ -34,7 +34,7 @@ class _HomeShellState extends State<HomeShell> {
             editorBuilder: (table) => TruthTableScreen(table: table),
           ),
           SavedListScreen<SavedArgument, ArgumentLibrary>(
-            title: 'Valid Argument Solver',
+            title: 'Direct Proof Solver',
             editorBuilder: (argument) => ArgumentScreen(argument: argument),
           ),
           const SettingsScreen(),
@@ -52,7 +52,7 @@ class _HomeShellState extends State<HomeShell> {
           NavigationDestination(
             icon: Icon(Icons.fact_check_outlined),
             selectedIcon: Icon(Icons.fact_check),
-            label: 'Valid Argument',
+            label: 'Direct Proof',
           ),
           NavigationDestination(
             icon: Icon(Icons.settings_outlined),

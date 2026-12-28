@@ -1,6 +1,6 @@
 import 'saved_item.dart';
 
-/// An argument the user saved in the Valid Argument Solver: its premises
+/// An argument the user saved in the Direct Proof Solver: its premises
 /// and the conclusion to reach from them.
 class SavedArgument extends SavedItem {
   const SavedArgument({

@@ -16,7 +16,7 @@ only) is the main target; the web build still works but is secondary.
   tautology / contradiction / contingency verdict for each proposition.
   The whole page scrolls, so any number of propositions fits on a phone;
   wide tables scroll sideways. Scrollbars stay visible when there is more.
-- **Valid Argument Solver** *(in progress)* – its own tab with the same
+- **Direct Proof Solver** *(in progress)* – its own tab with the same
   saved list, Create new, swipe-to-delete and editor frame (name, back
   arrow, Save, unsaved-changes check). Enter any number of premises and
   one conclusion, in fields that work like the truth table's (symbol
@@ -27,7 +27,7 @@ only) is the main target; the web build still works but is secondary.
   table (step, statement, justification) using the standard rules of
   inference and replacement, found by an hMax-guided planning search.
   The **Rules** button (book icon) lists every rule the solver can use.
-- **Bottom navigation bar** – Truth Table, Valid Argument and Settings
+- **Bottom navigation bar** – Truth Table, Direct Proof and Settings
   tabs.
 - **Settings** – theme (Light, Dark, or Default to follow the phone) and
   whether truth values show as T/F or 1/0. The 1/0 choice applies to the

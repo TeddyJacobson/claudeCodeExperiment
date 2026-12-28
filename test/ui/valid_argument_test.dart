@@ -36,16 +36,16 @@ void main() {
   setUp(() => arguments = ArgumentLibrary());
   tearDown(() => arguments.dispose());
 
-  /// Starts the app on the Valid Argument tab.
+  /// Starts the app on the Direct Proof tab.
   Future<void> openTab(WidgetTester tester) async {
     await tester.pumpWidget(DiscreteMathApp(arguments: arguments));
-    await tapAndSettle(tester, find.text('Valid Argument'));
+    await tapAndSettle(tester, find.text('Direct Proof'));
   }
 
   testWidgets('Create new opens the editor; saving lists it', (tester) async {
     usePhoneScreen(tester);
     await openTab(tester);
-    expect(find.text('Valid Argument Solver'), findsOneWidget);
+    expect(find.text('Direct Proof Solver'), findsOneWidget);
     expect(tester.takeException(), isNull); // three tabs fit on a phone
 
     await tapAndSettle(tester, find.text('Create new'));
@@ -114,7 +114,7 @@ void main() {
     // Untouched, so back leaves without asking.
     await tapAndSettle(tester, find.byType(BackButton));
     expect(find.text('Unsaved changes'), findsNothing);
-    expect(find.text('Valid Argument Solver'), findsOneWidget);
+    expect(find.text('Direct Proof Solver'), findsOneWidget);
   });
 
   testWidgets('conclusion: parse errors, symbol buttons and clearing', (
