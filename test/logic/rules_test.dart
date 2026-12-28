@@ -129,6 +129,26 @@ void main() {
     });
   });
 
+  // The Rules list shows these forms, so each must be a correct law.
+  test('every written form parses and is sound', () {
+    for (final rule in inferenceRules) {
+      final [before, after] = rule.form.split('∴');
+      final premises = [for (final p in before.split(',')) e(p)];
+      expect(entails(premises, e(after)), isTrue, reason: rule.name);
+    }
+    for (final rule in replacementRules) {
+      expect(rule.forms, isNotEmpty, reason: rule.name);
+      for (final form in rule.forms) {
+        final [left, right] = form.split('≡');
+        expect(
+          entails([e(left)], e(right)) && entails([e(right)], e(left)),
+          isTrue,
+          reason: '${rule.name}: $form',
+        );
+      }
+    }
+  });
+
   // The real safety net: on many random formulas, every line a rule
   // produces must follow from its inputs according to the truth table.
   test('every rule is sound on random formulas', () {

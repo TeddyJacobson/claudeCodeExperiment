@@ -1,3 +1,4 @@
+import 'package:discrete_math_solver/logic/rules.dart';
 import 'package:discrete_math_solver/main.dart';
 import 'package:discrete_math_solver/ui/models/argument_library.dart';
 import 'package:discrete_math_solver/ui/models/saved_argument.dart';
@@ -237,6 +238,33 @@ void main() {
       await tester.pump();
       expect(enabled(tester), isTrue);
     });
+  });
+
+  testWidgets('Rules button sits between help and Save and lists every '
+      'rule', (tester) async {
+    usePhoneScreen(tester);
+    await openTab(tester);
+    await tapAndSettle(tester, find.text('Create new'));
+    double x(Finder f) => tester.getCenter(f).dx;
+    expect(
+      x(find.byTooltip('Syntax help')),
+      lessThan(x(find.byTooltip('Rules'))),
+    );
+    expect(x(find.byTooltip('Rules')), lessThan(x(find.text('Save'))));
+
+    await tapAndSettle(tester, find.byTooltip('Rules'));
+    expect(find.text('Rules of inference'), findsOneWidget);
+    expect(find.text('Rules of replacement'), findsOneWidget);
+    final names = {
+      for (final rule in inferenceRules) rule.name,
+      for (final rule in replacementRules) rule.name,
+    };
+    for (final name in names) {
+      // Listed once, even where a rule is stored as two halves.
+      expect(find.text(name), findsOneWidget, reason: name);
+    }
+    expect(find.text('p → q,  p', findRichText: true), findsOneWidget);
+    expect(tester.takeException(), isNull); // fits on a phone
   });
 
   testWidgets('swipe deletes an argument, Undo brings it back', (tester) async {

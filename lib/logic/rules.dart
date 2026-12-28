@@ -12,10 +12,13 @@ import 'expression.dart';
 ///
 /// Unlike replacement, these apply only to whole lines.
 final class InferenceRule {
-  const InferenceRule(this.name, this.arity, this._derive);
+  const InferenceRule(this.name, this.form, this.arity, this._derive);
 
   /// Shown in a proof's justification column.
   final String name;
+
+  /// The rule written out, e.g. "p → q,  p  ∴  q" (for the Rules list).
+  final String form;
 
   /// How many earlier lines the rule uses (1 or 2), in order.
   final int arity;
@@ -43,10 +46,13 @@ final class InferenceRule {
 ///
 /// These apply to any part of a line, not only the whole line.
 final class ReplacementRule {
-  const ReplacementRule(this.name, this._rewrite, {this.maxDepth});
+  const ReplacementRule(this.name, this.forms, this._rewrite, {this.maxDepth});
 
   /// Shown in a proof's justification column.
   final String name;
+
+  /// The equivalences written out, e.g. ["¬¬p ≡ p"] (for the Rules list).
+  final List<String> forms;
 
   /// Equivalents of one (sub)formula, matched at its top.
   final Iterable<Expression> Function(Expression part) _rewrite;
@@ -102,15 +108,30 @@ const _iffOp = BinaryOperator.iff;
 
 /// The rules of inference, in the order a textbook usually lists them.
 const inferenceRules = [
-  InferenceRule('Modus ponens', 2, _modusPonens),
-  InferenceRule('Modus tollens', 2, _modusTollens),
-  InferenceRule('Hypothetical syllogism', 2, _hypotheticalSyllogism),
-  InferenceRule('Disjunctive syllogism', 2, _disjunctiveSyllogism),
-  InferenceRule('Constructive dilemma', 2, _constructiveDilemma),
-  InferenceRule('Resolution', 2, _resolution),
-  InferenceRule('Simplification', 1, _simplification),
-  InferenceRule('Conjunction', 2, _conjunction),
-  InferenceRule('Addition', 1, _addition),
+  InferenceRule('Modus ponens', 'p → q,  p  ∴  q', 2, _modusPonens),
+  InferenceRule('Modus tollens', 'p → q,  ¬q  ∴  ¬p', 2, _modusTollens),
+  InferenceRule(
+    'Hypothetical syllogism',
+    'p → q,  q → r  ∴  p → r',
+    2,
+    _hypotheticalSyllogism,
+  ),
+  InferenceRule(
+    'Disjunctive syllogism',
+    'p ∨ q,  ¬p  ∴  q',
+    2,
+    _disjunctiveSyllogism,
+  ),
+  InferenceRule(
+    'Constructive dilemma',
+    '(p → q) ∧ (r → s),  p ∨ r  ∴  q ∨ s',
+    2,
+    _constructiveDilemma,
+  ),
+  InferenceRule('Resolution', 'p ∨ q,  ¬p ∨ r  ∴  q ∨ r', 2, _resolution),
+  InferenceRule('Simplification', 'p ∧ q  ∴  p', 1, _simplification),
+  InferenceRule('Conjunction', 'p,  q  ∴  p ∧ q', 2, _conjunction),
+  InferenceRule('Addition', 'p  ∴  p ∨ q', 1, _addition),
 ];
 
 /// p → q, p ∴ q
@@ -225,27 +246,49 @@ Iterable<Expression> _addition(
 /// The rules of replacement. Each lists equivalents in both directions,
 /// except where a direction only adds clutter (noted on the rule).
 const replacementRules = [
-  ReplacementRule('Double negation', _doubleNegationRemove),
+  ReplacementRule('Double negation', ['¬¬p ≡ p'], _doubleNegationRemove),
   // Adding ¬¬ is only allowed near the top of a line; anywhere would
   // flood the search with useless lines.
-  ReplacementRule('Double negation', _doubleNegationAdd, maxDepth: 1),
-  ReplacementRule("De Morgan's laws", _deMorgan),
-  ReplacementRule('Commutation', _commutation),
-  ReplacementRule('Association', _association),
-  ReplacementRule('Distribution', _distribution),
-  ReplacementRule('Transposition', _transposition),
-  ReplacementRule('Material implication', _materialImplication),
-  ReplacementRule('Material equivalence', _materialEquivalence),
-  ReplacementRule('Exportation', _exportation),
+  ReplacementRule(
+    'Double negation',
+    ['¬¬p ≡ p'],
+    _doubleNegationAdd,
+    maxDepth: 1,
+  ),
+  ReplacementRule("De Morgan's laws", [
+    '¬(p ∧ q) ≡ ¬p ∨ ¬q',
+    '¬(p ∨ q) ≡ ¬p ∧ ¬q',
+  ], _deMorgan),
+  ReplacementRule('Commutation', [
+    'p ∧ q ≡ q ∧ p',
+    'p ∨ q ≡ q ∨ p',
+  ], _commutation),
+  ReplacementRule('Association', [
+    '(p ∧ q) ∧ r ≡ p ∧ (q ∧ r)',
+    '(p ∨ q) ∨ r ≡ p ∨ (q ∨ r)',
+  ], _association),
+  ReplacementRule('Distribution', [
+    'p ∧ (q ∨ r) ≡ (p ∧ q) ∨ (p ∧ r)',
+    'p ∨ (q ∧ r) ≡ (p ∨ q) ∧ (p ∨ r)',
+  ], _distribution),
+  ReplacementRule('Transposition', ['p → q ≡ ¬q → ¬p'], _transposition),
+  ReplacementRule('Material implication', [
+    'p → q ≡ ¬p ∨ q',
+  ], _materialImplication),
+  ReplacementRule('Material equivalence', [
+    'p ↔ q ≡ (p → q) ∧ (q → p)',
+    'p ↔ q ≡ (p ∧ q) ∨ (¬p ∧ ¬q)',
+  ], _materialEquivalence),
+  ReplacementRule('Exportation', ['(p ∧ q) → r ≡ p → (q → r)'], _exportation),
   // Only p ∧ p into p (and ∨): the other way, p ∧ p comes from
   // Conjunction and p ∨ p from Addition when a proof needs them.
-  ReplacementRule('Tautology', _tautologyRemove),
-  ReplacementRule('Definition of XOR', _xorDefinition),
-  ReplacementRule('Definition of NAND', _nandDefinition),
+  ReplacementRule('Tautology', ['p ∧ p ≡ p', 'p ∨ p ≡ p'], _tautologyRemove),
+  ReplacementRule('Definition of XOR', ['p ⊕ q ≡ ¬(p ↔ q)'], _xorDefinition),
+  ReplacementRule('Definition of NAND', ['p ↑ q ≡ ¬(p ∧ q)'], _nandDefinition),
   // The constant laws only simplify (towards fewer symbols).
-  ReplacementRule('Identity laws', _identity),
-  ReplacementRule('Domination laws', _domination),
-  ReplacementRule('Negation laws', _negation),
+  ReplacementRule('Identity laws', ['p ∧ T ≡ p', 'p ∨ F ≡ p'], _identity),
+  ReplacementRule('Domination laws', ['p ∨ T ≡ T', 'p ∧ F ≡ F'], _domination),
+  ReplacementRule('Negation laws', ['p ∨ ¬p ≡ T', 'p ∧ ¬p ≡ F'], _negation),
 ];
 
 /// ¬¬p ≡ p

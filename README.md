@@ -26,6 +26,7 @@ only) is the main target; the web build still works but is secondary.
   true and the conclusion false); a valid one gets a step-by-step proof
   table (step, statement, justification) using the standard rules of
   inference and replacement, found by an hMax-guided planning search.
+  The **Rules** button (book icon) lists every rule the solver can use.
 - **Bottom navigation bar** – Truth Table, Valid Argument and Settings
   tabs.
 - **Settings** – theme (Light, Dark, or Default to follow the phone) and
