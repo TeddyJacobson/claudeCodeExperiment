@@ -61,7 +61,7 @@ class SettingsScreen extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
             child: Text(
               'Swipe a saved truth table or argument to the left to delete '
-              'it, or delete them all with the options below.',
+              'it, or delete them all with the options below:',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 fontStyle: FontStyle.italic,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
