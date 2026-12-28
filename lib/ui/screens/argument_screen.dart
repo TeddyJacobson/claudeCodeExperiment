@@ -101,7 +101,14 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
         IconButton(
           tooltip: 'Syntax help',
           icon: const Icon(Icons.help_outline),
-          onPressed: () => showSyntaxHelp(context),
+          onPressed: () => showSyntaxHelp(
+            context,
+            intro:
+                'Enter what you know as premises, one per field, and what '
+                'you want to show in the Conclusion field. Variables are '
+                'names like p, q, r or p1. Use "Add premise" (or press Enter '
+                'in a premise) to add another premise.',
+          ),
         ),
       ],
       body: ScrollbarView(
@@ -110,6 +117,14 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             PropositionFieldList(list: _premises, label: 'Premise'),
+            const SizedBox(height: 8),
+            // Exactly one conclusion, so its trash button clears it.
+            PropositionField(
+              input: _conclusion,
+              label: 'Conclusion',
+              removeTooltip: 'Clear conclusion',
+              onRemove: _conclusion.controller.clear,
+            ),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -126,14 +141,6 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
                   useBinary: AppSettings.of(context).useBinary,
                 ),
               ],
-            ),
-            const SizedBox(height: 16),
-            // Exactly one conclusion, so its trash button clears it.
-            PropositionField(
-              input: _conclusion,
-              label: 'Conclusion',
-              removeTooltip: 'Clear conclusion',
-              onRemove: _conclusion.controller.clear,
             ),
           ],
         ),

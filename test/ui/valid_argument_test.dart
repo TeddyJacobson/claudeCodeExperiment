@@ -49,14 +49,21 @@ void main() {
 
     await tapAndSettle(tester, find.text('Create new'));
     expect(find.byType(BackButton), findsOneWidget);
-    // One blank premise and the conclusion to start with.
-    expect(find.text('Premise 1'), findsOneWidget);
-    expect(find.text('Conclusion'), findsOneWidget);
+    // One blank premise, then the conclusion right under it, then the
+    // Add premise button.
+    double top(Finder f) => tester.getTopLeft(f).dy;
+    expect(top(find.text('Premise 1')), lessThan(top(find.text('Conclusion'))));
+    expect(
+      top(find.text('Conclusion')),
+      lessThan(top(find.text('Add premise'))),
+    );
 
     await tester.enterText(field('Premise 1'), 'p -> q');
     await tapAndSettle(tester, find.text('Add premise'));
     await tester.enterText(field('Premise 2'), 'p');
     await tester.enterText(field('Conclusion'), 'q');
+    // Premise 2 went in above the conclusion.
+    expect(top(find.text('Premise 2')), lessThan(top(find.text('Conclusion'))));
     await tester.enterText(nameField, 'Modus ponens');
     await tapAndSettle(tester, find.text('Save'));
     final saved = arguments.items.single;
@@ -131,6 +138,28 @@ void main() {
     await tester.enterText(field('Premise 1'), 'r');
     await tapAndSettle(tester, find.byType(BackButton));
     expect(find.text('Unsaved changes'), findsOneWidget);
+  });
+
+  testWidgets('help explains premises and conclusion, with the same '
+      'symbol table', (tester) async {
+    usePhoneScreen(tester);
+    await openTab(tester);
+    await tapAndSettle(tester, find.text('Create new'));
+    await tapAndSettle(tester, find.byTooltip('Syntax help'));
+    expect(
+      find.textContaining('Enter what you know as premises'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('compare several'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(Table),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('NAND'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('swipe deletes an argument, Undo brings it back', (tester) async {
