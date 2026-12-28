@@ -1,7 +1,7 @@
 # Propositional Logic Solver
 
-A Flutter app for working through propositional logic problems. Android (portrait
-only) is the main target; the web build still works but is secondary.
+A Flutter app for Android phones that works through propositional logic problems. 
+The web build still works but is secondary.
 
 ## Current features
 
@@ -17,9 +17,9 @@ only) is the main target; the web build still works but is secondary.
   proposition.
   The whole page scrolls, so any number of propositions fits on a phone;
   wide tables scroll sideways. Scrollbars stay visible when there is more.
-- **Direct Proof Solver** – its own tab with the same
-  saved list, Create new, swipe-to-delete and editor frame (name, back
-  arrow, Save, unsaved-changes check). Enter any number of premises and
+- **Direct Proof Solver** – tab with the same saved list, Create new,
+  swipe-to-delete and editor frame (name, back arrow, Save, unsaved-changes
+  check) as with the Truth Table features. Enter any number of premises and
   one conclusion, in fields that work like the truth table's (symbol
   buttons, live parse errors); they are saved with the argument.
   **Generate proof** checks the argument with a truth table: an invalid
