@@ -129,7 +129,13 @@ class _TruthTableScreenState extends State<TruthTableScreen> {
         IconButton(
           tooltip: 'Syntax help',
           icon: const Icon(Icons.help_outline),
-          onPressed: () => showSyntaxHelp(context),
+          onPressed: () => showSyntaxHelp(
+            context,
+            intro:
+                'Variables are names like p, q, r or p1. '
+                'Use "Add proposition" (or press Enter) to compare several '
+                'propositions in one table.',
+          ),
         ),
       ],
       // One vertical scroll for the whole page, so any number of

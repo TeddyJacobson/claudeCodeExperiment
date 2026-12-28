@@ -17,7 +17,11 @@ const List<(String, String, List<String>)> _rows = [
 ];
 
 /// Shows a dialog describing the accepted proposition syntax.
-Future<void> showSyntaxHelp(BuildContext context) {
+///
+/// [intro] goes above the symbol table and explains the calling editor
+/// (each editor uses its fields differently); the table and the
+/// precedence note below it are the same everywhere.
+Future<void> showSyntaxHelp(BuildContext context, {required String intro}) {
   return showDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
@@ -30,11 +34,7 @@ Future<void> showSyntaxHelp(BuildContext context) {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Variables are names like p, q, r or p1. '
-              'Use "Add proposition" (or press Enter) to compare several '
-              'propositions in one table.',
-            ),
+            Text(intro),
             const SizedBox(height: 12),
             const _NotationTable(),
             const SizedBox(height: 12),

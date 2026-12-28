@@ -21,6 +21,8 @@ void main() {
     for (final header in ['Name', 'Symbol', 'Type', 'NAND', 'XOR']) {
       expect(find.text(header), findsOneWidget, reason: header);
     }
+    // The text above the table is about truth tables.
+    expect(find.textContaining('compare several'), findsOneWidget);
     // Nothing overflowed at phone width.
     expect(tester.takeException(), isNull);
   });
