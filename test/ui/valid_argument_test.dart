@@ -279,7 +279,7 @@ void main() {
     expect(arguments.items.single.name, 'Gone');
   });
 
-  testWidgets('Settings can delete all direct proofs', (tester) async {
+  testWidgets('Settings can delete all arguments', (tester) async {
     for (final id in ['a', 'b']) {
       arguments.save(
         SavedArgument(id: id, name: id, lastEdited: DateTime.now()),
@@ -287,11 +287,11 @@ void main() {
     }
     await tester.pumpWidget(DiscreteMathApp(arguments: arguments));
     await tapAndSettle(tester, find.byIcon(Icons.settings_outlined));
-    expect(find.text('2 saved direct proofs'), findsOneWidget);
-    await tapAndSettle(tester, find.text('Delete all direct proofs'));
+    expect(find.text('2 saved arguments'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Delete all arguments'));
     await tapAndSettle(tester, find.text('Delete all'));
     expect(arguments.items, isEmpty);
-    expect(find.text('No saved direct proofs'), findsOneWidget);
+    expect(find.text('No saved arguments'), findsOneWidget);
   });
 
   test('saved arguments come back on the next load', () async {
