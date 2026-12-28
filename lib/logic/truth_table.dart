@@ -94,16 +94,8 @@ class TruthTable {
     List<Expression> propositions, {
     bool showSteps = true,
   }) {
-    final variables = {for (final p in propositions) ...p.variables}.toList()
-      ..sort();
-    if (variables.length > maxVariables) {
-      throw ArgumentError(
-        'Too many variables (${variables.length}); '
-        'the limit is $maxVariables.',
-      );
-    }
-
-    final assignments = _allAssignments(variables);
+    final variables = variablesOf(propositions);
+    final assignments = allAssignments(variables);
 
     // Decide which expressions get columns, de-duplicating as we go.
     // A proposition the user typed is always a result column, even if it
@@ -138,8 +130,23 @@ class TruthTable {
     return TruthTable._(variables, columns);
   }
 
+  /// Every variable used by [propositions], sorted.
+  ///
+  /// Throws an [ArgumentError] if there are more than [maxVariables].
+  static List<String> variablesOf(List<Expression> propositions) {
+    final variables = {for (final p in propositions) ...p.variables}.toList()
+      ..sort();
+    if (variables.length > maxVariables) {
+      throw ArgumentError(
+        'Too many variables (${variables.length}); '
+        'the limit is $maxVariables.',
+      );
+    }
+    return variables;
+  }
+
   /// Every combination of truth values for [variables], in table order.
-  static List<Map<String, bool>> _allAssignments(List<String> variables) {
+  static List<Map<String, bool>> allAssignments(List<String> variables) {
     final n = variables.length;
     return [
       for (var row = 0; row < (1 << n); row++)
