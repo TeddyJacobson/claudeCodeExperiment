@@ -14,6 +14,8 @@ import '../theme/truth_colors.dart';
 import '../widgets/editor_scaffold.dart';
 import '../widgets/proposition_field.dart';
 import '../widgets/proposition_field_list.dart';
+import '../widgets/ruled_table.dart';
+import '../widgets/rules_dialog.dart';
 import '../widgets/scrollbar_view.dart';
 import '../widgets/symbol_toolbar.dart';
 import '../widgets/syntax_help_dialog.dart';
@@ -152,6 +154,11 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
                 'names like p, q, r or p1. Use "Add premise" (or press Enter '
                 'in a premise) to add another premise.',
           ),
+        ),
+        IconButton(
+          tooltip: 'Rules',
+          icon: const Icon(Icons.menu_book_outlined),
+          onPressed: () => showRules(context, useBinary: useBinary),
         ),
       ],
       body: ScrollbarView(
@@ -309,50 +316,25 @@ class _ProofTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
     final truthColors = TruthColors.of(context);
-    final headerStyle = theme.textTheme.labelLarge?.copyWith(
-      fontWeight: FontWeight.bold,
-    );
-
-    Widget cell(Widget child) => Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-      child: child,
-    );
-
-    return Table(
-      border: TableBorder.all(color: colors.outlineVariant),
-      // Lines and justifications wrap on narrow phones; the step number
-      // column is only as wide as it needs to be.
-      columnWidths: const {
-        0: IntrinsicColumnWidth(),
-        1: FlexColumnWidth(),
-        2: FlexColumnWidth(),
-      },
-      defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-      children: [
-        TableRow(
-          decoration: BoxDecoration(color: colors.surfaceContainerHighest),
-          children: [
-            for (final header in ['Step', 'Statement', 'Justification'])
-              cell(Text(header, style: headerStyle)),
-          ],
-        ),
+    return RuledTable(
+      headers: const ['Step', 'Statement', 'Justification'],
+      // The step column is only as wide as it needs to be; the others
+      // share the rest and wrap on narrow phones.
+      columnWidths: const {0: IntrinsicColumnWidth()},
+      centered: const {0},
+      rows: [
         for (final (i, step) in proof.steps.indexed)
-          TableRow(
-            children: [
-              cell(Text('${i + 1}', textAlign: TextAlign.center)),
-              cell(
-                Text.rich(
-                  truthColors.highlightConstants(
-                    step.line.toString(),
-                    binary: useBinary,
-                  ),
-                ),
+          [
+            Text('${i + 1}'),
+            Text.rich(
+              truthColors.highlightConstants(
+                step.line.toString(),
+                binary: useBinary,
               ),
-              cell(Text(step.justification, style: theme.textTheme.bodySmall)),
-            ],
-          ),
+            ),
+            Text(step.justification, style: theme.textTheme.bodySmall),
+          ],
       ],
     );
   }
