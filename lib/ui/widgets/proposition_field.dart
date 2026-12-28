@@ -4,27 +4,31 @@ import '../models/proposition_input.dart';
 
 /// An outlined text field for one proposition, with a trash button beside it.
 ///
-/// The field shows a numbered label and any parse error; the button
-/// removes the proposition.
+/// The field shows its [label] and any parse error; the button removes
+/// (or clears) the proposition.
 class PropositionField extends StatelessWidget {
   const PropositionField({
     super.key,
     required this.input,
-    required this.number,
+    required this.label,
     required this.onRemove,
-    required this.onSubmitted,
+    this.onSubmitted,
+    this.removeTooltip,
   });
 
   final PropositionInput input;
 
-  /// 1-based position shown in the label ("Proposition 1").
-  final int number;
+  /// Shown on the field's border, e.g. "Proposition 1" or "Conclusion".
+  final String label;
 
-  /// Called when the remove button is pressed.
+  /// Called when the trash button is pressed.
   final VoidCallback onRemove;
 
+  /// The trash button's tooltip; defaults to "Remove [label]".
+  final String? removeTooltip;
+
   /// Called when the user presses Enter in the field.
-  final VoidCallback onSubmitted;
+  final VoidCallback? onSubmitted;
 
   @override
   Widget build(BuildContext context) {
@@ -39,11 +43,13 @@ class PropositionField extends StatelessWidget {
             focusNode: input.focusNode,
             autocorrect: false,
             enableSuggestions: false,
-            textInputAction: TextInputAction.next,
-            onSubmitted: (_) => onSubmitted(),
+            textInputAction: onSubmitted == null
+                ? TextInputAction.done
+                : TextInputAction.next,
+            onSubmitted: (_) => onSubmitted?.call(),
             style: const TextStyle(fontSize: 18),
             decoration: InputDecoration(
-              labelText: 'Proposition $number',
+              labelText: label,
               hintText: 'e.g.  (p -> q) & ~q -> ~p',
               border: const OutlineInputBorder(),
               errorText: input.error,
@@ -55,7 +61,7 @@ class PropositionField extends StatelessWidget {
           // Nudges the 48px button down to the middle of the ~58px field.
           padding: const EdgeInsets.only(left: 4, top: 5),
           child: IconButton(
-            tooltip: 'Remove proposition $number',
+            tooltip: removeTooltip ?? 'Remove ${label.toLowerCase()}',
             icon: const Icon(Icons.delete_outline),
             onPressed: onRemove,
           ),
