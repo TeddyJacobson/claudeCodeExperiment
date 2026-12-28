@@ -242,6 +242,13 @@ void main() {
     await tester.pumpWidget(DiscreteMathApp(library: library));
     await tapAndSettle(tester, find.byIcon(Icons.settings_outlined));
     expect(find.text('3 saved truth tables'), findsOneWidget);
+    // An italic hint points out swipe-to-delete first.
+    final hint = tester.widget<Text>(find.textContaining('Swipe a saved'));
+    expect(hint.style?.fontStyle, FontStyle.italic);
+    expect(
+      tester.getTopLeft(find.textContaining('Swipe a saved')).dy,
+      lessThan(tester.getTopLeft(find.text('Delete all truth tables')).dy),
+    );
 
     // Cancel keeps everything.
     await tapAndSettle(tester, find.text('Delete all truth tables'));

@@ -56,6 +56,18 @@ class SettingsScreen extends StatelessWidget {
             onChanged: (binary) => settings.useBinary = binary,
           ),
           const Divider(),
+          // Points out the gentler, one-at-a-time way to delete first.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            child: Text(
+              'Swipe a saved truth table or argument to the left to delete '
+              'it, or delete them all with the options below.',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                fontStyle: FontStyle.italic,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
           const _DeleteAllTile<TableLibrary>(noun: 'truth table'),
           const _DeleteAllTile<ArgumentLibrary>(noun: 'argument'),
         ],
