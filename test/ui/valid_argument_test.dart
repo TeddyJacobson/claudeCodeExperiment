@@ -162,6 +162,68 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  group('Generate Proof', () {
+    /// Opens a new argument with [premises] and [conclusion] typed in.
+    Future<void> enter(
+      WidgetTester tester,
+      List<String> premises,
+      String conclusion,
+    ) async {
+      usePhoneScreen(tester);
+      await openTab(tester);
+      await tapAndSettle(tester, find.text('Create new'));
+      for (final (i, premise) in premises.indexed) {
+        if (i > 0) await tapAndSettle(tester, find.text('Add premise'));
+        await tester.enterText(field('Premise ${i + 1}'), premise);
+      }
+      await tester.enterText(field('Conclusion'), conclusion);
+      await tester.pumpAndSettle();
+    }
+
+    Finder button() => find.widgetWithText(FilledButton, 'Generate Proof');
+    bool enabled(WidgetTester tester) =>
+        tester.widget<FilledButton>(button()).onPressed != null;
+
+    testWidgets('a valid argument is reported valid', (tester) async {
+      await enter(tester, ['p -> q', 'p'], 'q');
+      await tester.ensureVisible(button());
+      await tapAndSettle(tester, button());
+      expect(find.text('Valid argument'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // Editing the argument clears the old verdict.
+      await tester.enterText(field('Conclusion'), 'p');
+      await tester.pumpAndSettle();
+      expect(find.text('Valid argument'), findsNothing);
+    });
+
+    testWidgets('an invalid argument shows a counterexample', (tester) async {
+      await enter(tester, ['p -> q', 'q'], 'p');
+      await tester.ensureVisible(button());
+      await tapAndSettle(tester, button());
+      expect(find.text('Invalid argument'), findsOneWidget);
+      expect(find.textContaining('p = F, q = T'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('disabled without a conclusion or with an error', (
+      tester,
+    ) async {
+      await enter(tester, ['p'], '');
+      expect(enabled(tester), isFalse);
+      await tester.enterText(field('Conclusion'), 'p');
+      await tester.pump();
+      expect(enabled(tester), isTrue);
+      await tester.enterText(field('Premise 1'), 'p &');
+      await tester.pump();
+      expect(enabled(tester), isFalse);
+      // A blank premise is simply ignored.
+      await tester.enterText(field('Premise 1'), '');
+      await tester.pump();
+      expect(enabled(tester), isTrue);
+    });
+  });
+
   testWidgets('swipe deletes an argument, Undo brings it back', (tester) async {
     arguments.save(
       SavedArgument(id: 'a', name: 'Gone', lastEdited: DateTime.now()),

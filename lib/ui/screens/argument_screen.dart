@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../logic/validity.dart';
 import '../models/app_settings.dart';
 import '../models/argument_library.dart';
 import '../models/notifier_scope.dart';
@@ -8,6 +9,7 @@ import '../models/proposition_input.dart';
 import '../models/proposition_list.dart';
 import '../models/saved_argument.dart';
 import '../models/saved_item.dart';
+import '../theme/truth_colors.dart';
 import '../widgets/editor_scaffold.dart';
 import '../widgets/proposition_field.dart';
 import '../widgets/proposition_field_list.dart';
@@ -19,8 +21,9 @@ import '../widgets/syntax_help_dialog.dart';
 /// conclusion, in fields that work like the truth table's propositions.
 ///
 /// The name, Save button and unsaved-changes check come from
-/// [EditorScaffold]. The solver that tries to reach the conclusion from
-/// the premises is not built yet.
+/// [EditorScaffold]. "Generate Proof" first checks validity with a truth
+/// table: an invalid argument gets a counterexample. Searching for the
+/// proof itself is not built yet.
 class ArgumentScreen extends StatefulWidget {
   /// Opens [argument] for editing, or a blank new one if it is null.
   const ArgumentScreen({super.key, this.argument});
@@ -45,12 +48,19 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
   /// The content as last saved (or as opened), to detect unsaved changes.
   late _Content _savedContent;
 
+  /// The last "Generate Proof" verdict; cleared whenever the argument
+  /// changes, so it never describes text that is no longer there.
+  Validity? _verdict;
+
+  /// Why the last check could not run (e.g. too many variables).
+  String? _verdictError;
+
   @override
   void initState() {
     super.initState();
     final argument = widget.argument;
     _premises = PropositionList(
-      onChanged: () => setState(() {}),
+      onChanged: _onArgumentChanged,
       texts: argument?.premises ?? const [],
     );
     // Tracked by the premise list too, so parse errors show as they are
@@ -65,6 +75,32 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
     _premises.dispose();
     _conclusion.dispose();
     super.dispose();
+  }
+
+  void _onArgumentChanged() => setState(() {
+    _verdict = null;
+    _verdictError = null;
+  });
+
+  /// Ready to check: a conclusion that parses, and no premise with an
+  /// error (blank premises are ignored).
+  bool get _canGenerate =>
+      _conclusion.expression != null &&
+      _premises.inputs.every((input) => input.error == null);
+
+  void _generateProof() {
+    setState(() {
+      try {
+        _verdict = checkValidity(
+          _premises.expressions,
+          _conclusion.expression!,
+        );
+        _verdictError = null;
+      } on ArgumentError catch (e) {
+        _verdict = null;
+        _verdictError = e.message.toString();
+      }
+    });
   }
 
   _Content get _content =>
@@ -93,6 +129,7 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final useBinary = AppSettings.of(context).useBinary;
     return EditorScaffold(
       initialName: widget.argument?.name,
       hasUnsavedContent: _hasUnsavedContent,
@@ -138,10 +175,101 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
                 ),
                 SymbolToolbar(
                   onInsert: _premises.insertSymbol,
-                  useBinary: AppSettings.of(context).useBinary,
+                  useBinary: useBinary,
                 ),
               ],
             ),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+              ),
+              // Disabled until there is a conclusion and nothing has an
+              // error.
+              onPressed: _canGenerate ? _generateProof : null,
+              icon: const Icon(Icons.play_arrow),
+              label: const Text('Generate Proof'),
+            ),
+            if (_verdictError case final error?)
+              Padding(
+                padding: const EdgeInsets.only(top: 16),
+                child: Text(error, textAlign: TextAlign.center),
+              ),
+            if (_verdict case final verdict?)
+              Padding(
+                padding: const EdgeInsets.only(top: 16),
+                child: _VerdictCard(verdict: verdict, useBinary: useBinary),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The result of "Generate Proof": valid, or invalid with the row of truth
+/// values that shows it.
+class _VerdictCard extends StatelessWidget {
+  const _VerdictCard({required this.verdict, required this.useBinary});
+
+  final Validity verdict;
+
+  /// Show truth values as 1/0 (the app setting).
+  final bool useBinary;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final truthColors = TruthColors.of(context);
+    final (icon, color, title, body) = switch (verdict) {
+      Valid() => (
+        Icons.check_circle_outline,
+        truthColors.trueColor,
+        'Valid argument',
+        const TextSpan(
+          text:
+              'The conclusion follows from the premises. Building the '
+              'step-by-step proof is not available yet.',
+        ),
+      ),
+      Invalid(:final counterexample) => (
+        Icons.cancel_outlined,
+        truthColors.falseColor,
+        'Invalid argument',
+        TextSpan(
+          children: [
+            const TextSpan(text: 'No proof exists. When '),
+            // e.g. "p = F, q = T", with the values in their truth colours.
+            truthColors.highlightConstants(
+              [
+                for (final MapEntry(:key, :value) in counterexample.entries)
+                  '$key = ${value ? 'T' : 'F'}',
+              ].join(', '),
+              binary: useBinary,
+            ),
+            const TextSpan(
+              text: ', every premise is true but the conclusion is false.',
+            ),
+          ],
+        ),
+      ),
+    };
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, color: color),
+                const SizedBox(width: 8),
+                Text(title, style: theme.textTheme.titleMedium),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text.rich(body),
           ],
         ),
       ),

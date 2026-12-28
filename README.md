@@ -20,8 +20,11 @@ only) is the main target; the web build still works but is secondary.
   saved list, Create new, swipe-to-delete and editor frame (name, back
   arrow, Save, unsaved-changes check). Enter any number of premises and
   one conclusion, in fields that work like the truth table's (symbol
-  buttons, live parse errors); they are saved with the argument. The
-  solver that reaches the conclusion with laws of logic is not built yet.
+  buttons, live parse errors); they are saved with the argument.
+  **Generate Proof** checks the argument with a truth table: an invalid
+  argument gets a counterexample (truth values that make every premise
+  true and the conclusion false). Building the step-by-step proof with
+  laws of logic is not built yet.
 - **Bottom navigation bar** – Truth Table, Valid Argument and Settings
   tabs.
 - **Settings** – theme (Light, Dark, or Default to follow the phone) and
@@ -64,6 +67,7 @@ lib/
     parser.dart             Tokens -> AST (recursive descent)
     parse_exception.dart    Error with column info
     truth_table.dart        Builds and classifies truth tables
+    validity.dart           Valid / invalid (with counterexample) check
   ui/
     screens/                Full pages (home shell with nav bar, the
                             shared saved list, truth table and argument
