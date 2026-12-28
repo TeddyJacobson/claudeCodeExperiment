@@ -18,7 +18,10 @@ only) is the main target; the web build still works but is secondary.
   wide tables scroll sideways. Scrollbars stay visible when there is more.
 - **Valid Argument Solver** *(in progress)* – its own tab with the same
   saved list, Create new, swipe-to-delete and editor frame (name, back
-  arrow, Save, unsaved-changes check). The editor body is a stub for now.
+  arrow, Save, unsaved-changes check). Enter any number of premises and
+  one conclusion, in fields that work like the truth table's (symbol
+  buttons, live parse errors); they are saved with the argument. The
+  solver that reaches the conclusion with laws of logic is not built yet.
 - **Bottom navigation bar** – Truth Table, Valid Argument and Settings
   tabs.
 - **Settings** – theme (Light, Dark, or Default to follow the phone) and
@@ -66,7 +69,7 @@ lib/
                             shared saved list, truth table and argument
                             editors, settings)
     widgets/                Reusable pieces (editor frame, proposition
-                            field, symbol bar, table, scroll view, syntax
+                            field and field list, symbol bar, table, scroll view, syntax
                             help dialog)
     models/                 UI state and saved data (proposition fields,
                             app settings, a generic saved-item library

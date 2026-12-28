@@ -1,6 +1,7 @@
 import 'package:discrete_math_solver/main.dart';
 import 'package:discrete_math_solver/ui/models/argument_library.dart';
 import 'package:discrete_math_solver/ui/models/saved_argument.dart';
+import 'package:discrete_math_solver/ui/widgets/proposition_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -10,6 +11,18 @@ import 'helpers.dart';
 /// The argument-name field in the editor's app bar.
 Finder get nameField =>
     find.descendant(of: find.byType(AppBar), matching: find.byType(TextField));
+
+/// The text field labelled [label] ("Premise 1", "Conclusion"...).
+Finder field(String label) => find.descendant(
+  of: find.ancestor(
+    of: find.text(label),
+    matching: find.byType(PropositionField),
+  ),
+  matching: find.byType(TextField),
+);
+
+String textOf(WidgetTester tester, String label) =>
+    tester.widget<TextField>(field(label)).controller!.text;
 
 Future<void> tapAndSettle(WidgetTester tester, Finder finder) async {
   await tester.tap(finder);
@@ -28,20 +41,29 @@ void main() {
     await tapAndSettle(tester, find.text('Valid Argument'));
   }
 
-  testWidgets('Create new opens the stub editor; saving lists it', (
-    tester,
-  ) async {
+  testWidgets('Create new opens the editor; saving lists it', (tester) async {
     usePhoneScreen(tester);
     await openTab(tester);
     expect(find.text('Valid Argument Solver'), findsOneWidget);
     expect(tester.takeException(), isNull); // three tabs fit on a phone
 
     await tapAndSettle(tester, find.text('Create new'));
-    expect(find.text('Stub'), findsOneWidget);
     expect(find.byType(BackButton), findsOneWidget);
+    // One blank premise and the conclusion to start with.
+    expect(find.text('Premise 1'), findsOneWidget);
+    expect(find.text('Conclusion'), findsOneWidget);
+
+    await tester.enterText(field('Premise 1'), 'p -> q');
+    await tapAndSettle(tester, find.text('Add premise'));
+    await tester.enterText(field('Premise 2'), 'p');
+    await tester.enterText(field('Conclusion'), 'q');
     await tester.enterText(nameField, 'Modus ponens');
     await tapAndSettle(tester, find.text('Save'));
-    expect(arguments.items.single.name, 'Modus ponens');
+    final saved = arguments.items.single;
+    expect(saved.name, 'Modus ponens');
+    expect(saved.premises, ['p -> q', 'p']);
+    expect(saved.conclusion, 'q');
+    expect(tester.takeException(), isNull); // fits on a phone
 
     // Saved, so back needs no confirmation; the list shows it.
     await tapAndSettle(tester, find.byType(BackButton));
@@ -61,6 +83,54 @@ void main() {
     await tapAndSettle(tester, find.widgetWithText(FilledButton, 'Save'));
     expect(arguments.items.single.name, 'New');
     expect(arguments.items.single.id, 'a');
+  });
+
+  testWidgets('a saved argument reopens with its premises and conclusion', (
+    tester,
+  ) async {
+    arguments.save(
+      SavedArgument(
+        id: 'a',
+        name: 'Saved',
+        premises: const ['p', 'q'],
+        conclusion: 'p & q',
+        lastEdited: DateTime.now(),
+      ),
+    );
+    await openTab(tester);
+    await tapAndSettle(tester, find.text('Saved'));
+    expect(textOf(tester, 'Premise 1'), 'p');
+    expect(textOf(tester, 'Premise 2'), 'q');
+    expect(textOf(tester, 'Conclusion'), 'p & q');
+
+    // Untouched, so back leaves without asking.
+    await tapAndSettle(tester, find.byType(BackButton));
+    expect(find.text('Unsaved changes'), findsNothing);
+    expect(find.text('Valid Argument Solver'), findsOneWidget);
+  });
+
+  testWidgets('conclusion: parse errors, symbol buttons and clearing', (
+    tester,
+  ) async {
+    await openTab(tester);
+    await tapAndSettle(tester, find.text('Create new'));
+    await tester.enterText(field('Conclusion'), 'p &');
+    await tester.pump();
+    expect(find.textContaining('Column 4'), findsOneWidget);
+
+    // Symbols go into the conclusion when it was focused last.
+    await tester.enterText(field('Conclusion'), 'p');
+    await tapAndSettle(tester, find.widgetWithText(OutlinedButton, '→'));
+    expect(textOf(tester, 'Conclusion'), 'p→');
+
+    await tapAndSettle(tester, find.byTooltip('Clear conclusion'));
+    expect(textOf(tester, 'Conclusion'), isEmpty);
+    expect(find.textContaining('Column 4'), findsNothing);
+
+    // Unsaved edits ask before leaving.
+    await tester.enterText(field('Premise 1'), 'r');
+    await tapAndSettle(tester, find.byType(BackButton));
+    expect(find.text('Unsaved changes'), findsOneWidget);
   });
 
   testWidgets('swipe deletes an argument, Undo brings it back', (tester) async {
@@ -98,5 +168,28 @@ void main() {
     final reloaded = (await ArgumentLibrary.load()).items.single;
     expect(reloaded.name, 'Kept');
     expect(reloaded.lastEdited, DateTime(2026, 12));
+  });
+
+  test('premises and conclusion survive JSON; older entries still load', () {
+    final copy = SavedArgument.fromJson(
+      SavedArgument(
+        id: 'a',
+        name: 'A',
+        premises: const ['p', 'p -> q'],
+        conclusion: 'q',
+        lastEdited: DateTime(2026, 12),
+      ).toJson(),
+    );
+    expect(copy.premises, ['p', 'p -> q']);
+    expect(copy.conclusion, 'q');
+
+    // Saved by the stub editor, before premises existed.
+    final old = SavedArgument.fromJson({
+      'id': 'b',
+      'name': 'Old',
+      'lastEdited': '2026-12-27T00:00:00.000',
+    });
+    expect(old.premises, isEmpty);
+    expect(old.conclusion, isEmpty);
   });
 }
