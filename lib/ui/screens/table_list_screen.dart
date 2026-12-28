@@ -26,7 +26,7 @@ class TableListScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final library = TableLibrary.of(context);
-    final tables = library.tables;
+    final tables = library.items;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Truth Table Generator')),

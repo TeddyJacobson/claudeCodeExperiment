@@ -5,6 +5,7 @@ import '../../logic/truth_table.dart';
 import '../models/app_settings.dart';
 import '../models/notifier_scope.dart';
 import '../models/proposition_input.dart';
+import '../models/saved_item.dart';
 import '../models/saved_table.dart';
 import '../models/table_library.dart';
 import '../theme/truth_colors.dart';
@@ -43,7 +44,7 @@ class _TruthTableScreenState extends State<TruthTableScreen> {
   final List<PropositionInput> _inputs = [];
 
   /// Same id as the opened table, or a new one; saving again updates it.
-  late final String _id = widget.table?.id ?? SavedTable.newId();
+  late final String _id = widget.table?.id ?? SavedItem.newId();
 
   late final _nameController = TextEditingController(text: widget.table?.name);
 

@@ -18,7 +18,7 @@ class SettingsScreen extends StatelessWidget {
     BuildContext context,
     TableLibrary library,
   ) async {
-    final count = library.tables.length;
+    final count = library.items.length;
     final colors = Theme.of(context).colorScheme;
     final confirmed = await showDialog<bool>(
       context: context,
@@ -57,7 +57,7 @@ class SettingsScreen extends StatelessWidget {
     final settings = AppSettings.of(context);
     final truthColors = TruthColors.of(context);
     final library = TableLibrary.of(context);
-    final count = library.tables.length;
+    final count = library.items.length;
     // Red while there is something to delete; null lets the disabled row
     // grey out normally.
     final error = count > 0 ? Theme.of(context).colorScheme.error : null;
