@@ -1,7 +1,7 @@
 import 'package:discrete_math_solver/main.dart';
 import 'package:discrete_math_solver/ui/models/saved_table.dart';
 import 'package:discrete_math_solver/ui/models/table_library.dart';
-import 'package:discrete_math_solver/ui/screens/table_list_screen.dart';
+import 'package:discrete_math_solver/ui/screens/saved_list_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -47,7 +47,7 @@ void main() {
     await tester.enterText(nameField, 'Conjunction');
     await tapAndSettle(tester, find.text('Save'));
     expect(find.text('Saved "Conjunction"'), findsOneWidget);
-    expect(library.tables.single.propositions, ['p & q']);
+    expect(library.items.single.propositions, ['p & q']);
 
     // Saved, so going back needs no confirmation.
     await tapAndSettle(tester, find.byType(BackButton));
@@ -79,13 +79,13 @@ void main() {
     // Editing and saving updates the same entry rather than adding one.
     await tester.enterText(propositionFields.first, 'p');
     await tapAndSettle(tester, find.text('Save'));
-    expect(library.tables.single.propositions, ['p', 'q -> r']);
+    expect(library.items.single.propositions, ['p', 'q -> r']);
   });
 
   testWidgets('a blank name is saved as "Untitled"', (tester) async {
     await openNewTable(tester, app: DiscreteMathApp(library: library));
     await tapAndSettle(tester, find.text('Save'));
-    expect(library.tables.single.name, 'Untitled');
+    expect(library.items.single.name, 'Untitled');
   });
 
   testWidgets('leaving with unsaved changes asks first', (tester) async {
@@ -102,7 +102,7 @@ void main() {
     await tester.pumpAndSettle();
     await tapAndSettle(tester, find.text('Discard'));
     expect(find.text('Create new'), findsOneWidget);
-    expect(library.tables, isEmpty);
+    expect(library.items, isEmpty);
 
     // Save from the dialog saves, then leaves.
     await tapAndSettle(tester, find.text('Create new'));
@@ -116,7 +116,7 @@ void main() {
       ),
     );
     expect(find.text('Create new'), findsOneWidget);
-    expect(library.tables.single.propositions, ['q']);
+    expect(library.items.single.propositions, ['q']);
   });
 
   testWidgets('an untouched new table leaves without asking', (tester) async {
@@ -142,11 +142,11 @@ void main() {
     await tester.pumpWidget(DiscreteMathApp(library: library));
     await tester.drag(find.text('abc'), const Offset(-500, 0));
     await tester.pumpAndSettle();
-    expect(library.tables, isEmpty);
+    expect(library.items, isEmpty);
     expect(find.text('Deleted "abc"'), findsOneWidget);
 
     await tapAndSettle(tester, find.text('Undo'));
-    expect(library.tables.single.name, 'abc');
+    expect(library.items.single.name, 'abc');
     expect(find.text('abc'), findsOneWidget);
   });
 
@@ -215,7 +215,7 @@ void main() {
     }
     await tester.pumpWidget(DiscreteMathApp(library: library));
     final listBar = find.descendant(
-      of: find.byType(TableListScreen),
+      of: find.byType(SavedListScreen<SavedTable, TableLibrary>),
       matching: find.byType(Scrollbar),
     );
     expect(tester.widget<Scrollbar>(listBar).thumbVisibility, isTrue);
@@ -242,18 +242,25 @@ void main() {
     await tester.pumpWidget(DiscreteMathApp(library: library));
     await tapAndSettle(tester, find.byIcon(Icons.settings_outlined));
     expect(find.text('3 saved truth tables'), findsOneWidget);
+    // An italic hint points out swipe-to-delete first.
+    final hint = tester.widget<Text>(find.textContaining('Swipe a saved'));
+    expect(hint.style?.fontStyle, FontStyle.italic);
+    expect(
+      tester.getTopLeft(find.textContaining('Swipe a saved')).dy,
+      lessThan(tester.getTopLeft(find.text('Delete all truth tables')).dy),
+    );
 
     // Cancel keeps everything.
     await tapAndSettle(tester, find.text('Delete all truth tables'));
     expect(find.text('Delete all truth tables?'), findsOneWidget);
     expect(find.textContaining('lose all of this data'), findsOneWidget);
     await tapAndSettle(tester, find.text('Cancel'));
-    expect(library.tables, hasLength(3));
+    expect(library.items, hasLength(3));
 
     // Confirming deletes them all.
     await tapAndSettle(tester, find.text('Delete all truth tables'));
     await tapAndSettle(tester, find.text('Delete all'));
-    expect(library.tables, isEmpty);
+    expect(library.items, isEmpty);
     expect(find.text('Deleted all truth tables'), findsOneWidget);
 
     // Nothing left: the option is disabled.

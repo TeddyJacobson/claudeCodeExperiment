@@ -1,66 +1,21 @@
 import 'package:flutter/material.dart';
 
 import '../models/app_settings.dart';
+import '../models/argument_library.dart';
+import '../models/notifier_scope.dart';
+import '../models/saved_library.dart';
 import '../models/table_library.dart';
 import '../theme/truth_colors.dart';
 
 /// App-wide choices: theme (light, dark, or the phone's default) and how
-/// truth values are shown (T/F or 1/0), plus deleting all saved tables.
+/// truth values are shown (T/F or 1/0), plus deleting all saved items.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
-
-  /// "1 saved truth table" / "3 saved truth tables".
-  static String _savedTables(int count) =>
-      '$count saved truth ${count == 1 ? 'table' : 'tables'}';
-
-  /// Asks for confirmation, then deletes every saved truth table.
-  Future<void> _confirmDeleteAll(
-    BuildContext context,
-    TableLibrary library,
-  ) async {
-    final count = library.tables.length;
-    final colors = Theme.of(context).colorScheme;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        icon: Icon(Icons.warning_amber_rounded, color: colors.error),
-        title: const Text('Delete all truth tables?'),
-        content: Text(
-          'All ${_savedTables(count)} will be permanently deleted from this '
-          "device. You will lose all of this data and it can't be undone.",
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: colors.error,
-              foregroundColor: colors.onError,
-            ),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete all'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !context.mounted) return;
-    library.deleteAll();
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: Text('Deleted all truth tables')));
-  }
 
   @override
   Widget build(BuildContext context) {
     final settings = AppSettings.of(context);
     final truthColors = TruthColors.of(context);
-    final library = TableLibrary.of(context);
-    final count = library.tables.length;
-    // Red while there is something to delete; null lets the disabled row
-    // grey out normally.
-    final error = count > 0 ? Theme.of(context).colorScheme.error : null;
 
     // Label like "T / F" with the constants in their truth colours.
     Widget valuesLabel(String t, String f) => Text.rich(
@@ -101,20 +56,20 @@ class SettingsScreen extends StatelessWidget {
             onChanged: (binary) => settings.useBinary = binary,
           ),
           const Divider(),
-          // Destructive, so it is red and always asks first. Disabled when
-          // there is nothing to delete.
-          ListTile(
-            enabled: count > 0,
-            leading: Icon(Icons.delete_forever_outlined, color: error),
-            title: Text(
-              'Delete all truth tables',
-              style: TextStyle(color: error),
+          // Points out the gentler, one-at-a-time way to delete first.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            child: Text(
+              'Swipe a saved truth table or argument to the left to delete '
+              'it, or delete them all with the options below:',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                fontStyle: FontStyle.italic,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
-            subtitle: Text(
-              count == 0 ? 'No saved truth tables' : _savedTables(count),
-            ),
-            onTap: () => _confirmDeleteAll(context, library),
           ),
+          const _DeleteAllTile<TableLibrary>(noun: 'truth table'),
+          const _DeleteAllTile<ArgumentLibrary>(noun: 'argument'),
         ],
       ),
     );
@@ -169,6 +124,73 @@ class _ChoiceSetting<T> extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Deletes every item in library [L] after a warning. Destructive, so it is
+/// red and always asks first; disabled when there is nothing to delete.
+class _DeleteAllTile<L extends SavedLibrary> extends StatelessWidget {
+  const _DeleteAllTile({required this.noun});
+
+  /// What the library holds, singular ("truth table").
+  final String noun;
+
+  /// "1 truth table" style wording: [noun], made plural unless [count] is 1.
+  String _nouns(int count) => count == 1 ? noun : '${noun}s';
+
+  /// Asks for confirmation, then deletes everything.
+  Future<void> _confirm(BuildContext context, L library) async {
+    final count = library.items.length;
+    final colors = Theme.of(context).colorScheme;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        icon: Icon(Icons.warning_amber_rounded, color: colors.error),
+        title: Text('Delete all ${_nouns(2)}?'),
+        content: Text(
+          'All $count saved ${_nouns(count)} will be permanently deleted '
+          "from this device. You will lose all of this data and it can't be "
+          'undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: colors.error,
+              foregroundColor: colors.onError,
+            ),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete all'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    library.deleteAll();
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text('Deleted all ${_nouns(2)}')));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final library = NotifierScope.of<L>(context);
+    final count = library.items.length;
+    // Red while there is something to delete; null lets the disabled row
+    // grey out normally.
+    final error = count > 0 ? Theme.of(context).colorScheme.error : null;
+    return ListTile(
+      enabled: count > 0,
+      leading: Icon(Icons.delete_forever_outlined, color: error),
+      title: Text('Delete all ${_nouns(2)}', style: TextStyle(color: error)),
+      subtitle: Text(
+        count == 0 ? 'No saved ${_nouns(2)}' : '$count saved ${_nouns(count)}',
+      ),
+      onTap: () => _confirm(context, library),
     );
   }
 }

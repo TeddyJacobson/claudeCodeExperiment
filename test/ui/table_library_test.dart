@@ -29,7 +29,7 @@ void main() {
       ..save(table('a'))
       ..save(table('b'));
     final reloaded = await TableLibrary.load();
-    expect(reloaded.tables.map((t) => t.id), unorderedEquals(['a', 'b']));
+    expect(reloaded.items.map((t) => t.id), unorderedEquals(['a', 'b']));
   });
 
   test('saving the same id replaces it; delete removes it', () async {
@@ -37,9 +37,9 @@ void main() {
     final library = await TableLibrary.load()
       ..save(table('a', name: 'Old'));
     library.save(table('a', name: 'New'));
-    expect(library.tables.single.name, 'New');
+    expect(library.items.single.name, 'New');
     library.delete('a');
-    expect((await TableLibrary.load()).tables, isEmpty);
+    expect((await TableLibrary.load()).items, isEmpty);
   });
 
   test('deleteAll empties the saved library', () async {
@@ -48,8 +48,8 @@ void main() {
       ..save(table('a'))
       ..save(table('b'))
       ..deleteAll();
-    expect(library.tables, isEmpty);
-    expect((await TableLibrary.load()).tables, isEmpty);
+    expect(library.items, isEmpty);
+    expect((await TableLibrary.load()).items, isEmpty);
   });
 
   test('most recently edited first', () {
@@ -58,7 +58,7 @@ void main() {
       table('new', day: 9),
       table('mid', day: 5),
     ]);
-    expect(library.tables.map((t) => t.id), ['new', 'mid', 'old']);
+    expect(library.items.map((t) => t.id), ['new', 'mid', 'old']);
   });
 
   test('unreadable data is skipped, never fatal', () async {
@@ -67,12 +67,12 @@ void main() {
           '[{"id":"ok","name":"Fine","propositions":["p"],'
           '"lastEdited":"2026-12-01T00:00:00.000"}, {"id": 5}, "junk"]',
     });
-    expect((await TableLibrary.load()).tables.single.id, 'ok');
+    expect((await TableLibrary.load()).items.single.id, 'ok');
 
     SharedPreferences.setMockInitialValues({'saved_tables': 'not json'});
-    expect((await TableLibrary.load()).tables, isEmpty);
+    expect((await TableLibrary.load()).items, isEmpty);
 
     SharedPreferences.setMockInitialValues({'saved_tables': '{"a": 1}'});
-    expect((await TableLibrary.load()).tables, isEmpty);
+    expect((await TableLibrary.load()).items, isEmpty);
   });
 }

@@ -1,19 +1,17 @@
+import 'saved_item.dart';
+
 /// A truth table the user saved: its name and what is needed to rebuild it.
 ///
 /// Only the typed propositions are stored, not the computed table, which is
 /// cheap to rebuild and always matches the current parser.
-class SavedTable {
+class SavedTable extends SavedItem {
   const SavedTable({
-    required this.id,
-    required this.name,
+    required super.id,
+    required super.name,
     required this.propositions,
-    required this.lastEdited,
+    required super.lastEdited,
     this.showSteps = true,
   });
-
-  /// Stable identifier, so renaming a table still updates the same entry.
-  final String id;
-  final String name;
 
   /// The text of each proposition field, in order.
   final List<String> propositions;
@@ -21,18 +19,11 @@ class SavedTable {
   /// Whether the "Show steps" columns were on.
   final bool showSteps;
 
-  /// When it was last saved.
-  final DateTime lastEdited;
-
-  /// A fresh identifier for a table that has never been saved.
-  static String newId() => DateTime.now().microsecondsSinceEpoch.toString();
-
+  @override
   Map<String, Object> toJson() => {
-    'id': id,
-    'name': name,
+    ...baseJson,
     'propositions': propositions,
     'showSteps': showSteps,
-    'lastEdited': lastEdited.toIso8601String(),
   };
 
   /// Reads one entry written by [toJson]; throws [FormatException] (or a
