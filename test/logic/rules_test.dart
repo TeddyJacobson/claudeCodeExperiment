@@ -74,9 +74,9 @@ void main() {
       expect(infer('Conjunction', ['p', 'q'], targets: {'p & q'}), {
         e('p & q'),
       });
-      expect(infer('Addition', ['p'], targets: {'q', 'r'}), {
+      // Only builds disjunctions it was asked for.
+      expect(infer('Addition', ['p'], targets: {'p || q', 'q || r', 'q'}), {
         e('p || q'),
-        e('p || r'),
       });
     });
 
@@ -107,7 +107,7 @@ void main() {
         contains(e('(p -> q) & (q -> p)')),
       );
       expect(replace('Exportation', '(p & q) -> r'), {e('p -> (q -> r)')});
-      expect(replace('Tautology', 'p || p'), contains(e('p')));
+      expect(replace('Tautology', 'p || p'), {e('p')});
       expect(replace('Definition of XOR', 'p xor q'), {e('~(p <-> q)')});
       expect(replace('Definition of NAND', 'p nand q'), {e('~(p & q)')});
       expect(replace('Identity laws', 'p & T'), {e('p')});

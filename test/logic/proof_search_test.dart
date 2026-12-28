@@ -1,0 +1,84 @@
+import 'package:discrete_math_solver/logic/expression.dart';
+import 'package:discrete_math_solver/logic/parser.dart';
+import 'package:discrete_math_solver/logic/proof_search.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Expression e(String text) => parseProposition(text);
+
+/// Finds a proof and checks it line by line.
+Proof prove(List<String> premises, String conclusion) {
+  final ps = [for (final p in premises) e(p)];
+  final proof = findProof(ps, e(conclusion));
+  expect(proof, isNotNull, reason: '$premises ∴ $conclusion');
+  expect(checkProof(proof!, ps, e(conclusion)), isTrue);
+  expect(proof.steps.last.line, e(conclusion));
+  return proof;
+}
+
+void main() {
+  test('one-step proofs cite the right rule and lines', () {
+    final proof = prove(['p -> q', 'p'], 'q');
+    expect(proof.steps.map((s) => s.justification), [
+      'Premise',
+      'Premise',
+      '1, 2, Modus ponens',
+    ]);
+
+    final deMorgan = prove(['~(p || q)'], '~p & ~q');
+    expect(deMorgan.steps.last.justification, "1, De Morgan's laws");
+  });
+
+  test('textbook arguments are proved', () {
+    prove(['p -> q', 'q -> r', 'p'], 'r');
+    prove(['p -> q', '~q'], '~p');
+    prove(['p || q', '~p'], 'q');
+    prove(['p & q'], 'q & p');
+    prove(['p -> q', 'r -> s', 'p || r'], 'q || s');
+    prove(['(p & q) -> r', 'p', 'q'], 'r');
+    prove(['p <-> q', 'p'], 'q');
+    prove(['~(p & q)', 'p'], '~q');
+    prove(['p -> q', '~p -> r', '~q'], 'r');
+    prove(['p || (q & r)'], 'p || q');
+    // Rosen: "It is not sunny and colder than yesterday..." example.
+    prove(['~p & q', 'r -> p', '~r -> s', 's -> t'], 't');
+  });
+
+  test('a conclusion that is already a premise needs no steps', () {
+    final proof = prove(['p', 'q'], 'q');
+    expect(proof.steps, hasLength(2));
+  });
+
+  test('inconsistent premises prove anything', () {
+    prove(['p', '~p'], 'q');
+  });
+
+  test('gives up (null) rather than running forever', () {
+    // Invalid, so no proof exists; the search must still stop.
+    expect(findProof([e('p -> q'), e('q')], e('p'), maxLines: 500), isNull);
+    expect(findProof([], e('p || ~p')), isNull);
+  });
+
+  test('the checker rejects broken proofs', () {
+    final premises = [e('p -> q'), e('p')];
+    final good = findProof(premises, e('q'))!;
+    expect(checkProof(good, premises, e('q')), isTrue);
+
+    // Wrong rule name.
+    final wrongRule = Proof([
+      ...good.steps.take(2),
+      ProofStep(e('q'), 'Modus tollens', const [1, 2]),
+    ]);
+    expect(checkProof(wrongRule, premises, e('q')), isFalse);
+
+    // A "premise" that was never given.
+    final madeUp = Proof([ProofStep(e('q'), 'Premise')]);
+    expect(checkProof(madeUp, premises, e('q')), isFalse);
+
+    // Citing a later line.
+    final forward = Proof([
+      ProofStep(e('q'), 'Modus ponens', const [2, 3]),
+      ...good.steps.take(2),
+    ]);
+    expect(checkProof(forward, premises, e('q')), isFalse);
+  });
+}

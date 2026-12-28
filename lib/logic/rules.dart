@@ -29,8 +29,7 @@ final class InferenceRule {
   /// Every line the rule allows from [lines] (exactly [arity] of them).
   ///
   /// Addition and Conjunction could build endless new formulas, so they
-  /// only build ones in [targets] (Conjunction) or add a disjunct from
-  /// [targets] (Addition). Other rules ignore it.
+  /// only build formulas in [targets]. Other rules ignore it.
   Iterable<Expression> derive(
     List<Expression> lines, {
     Set<Expression> targets = const {},
@@ -207,9 +206,17 @@ Iterable<Expression> _conjunction(
   if (targets.contains(result)) yield result;
 }
 
-/// p ∴ p ∨ q   (q taken from [targets])
-Iterable<Expression> _addition(List<Expression> l, Set<Expression> targets) =>
-    targets.map((q) => _or(l[0], q));
+/// p ∴ p ∨ q   (only when p ∨ q is one of [targets])
+Iterable<Expression> _addition(
+  List<Expression> l,
+  Set<Expression> targets,
+) sync* {
+  for (final target in targets) {
+    if (target case Binary(operator: _orOp, :final left) when left == l[0]) {
+      yield target;
+    }
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Rules of replacement
@@ -230,9 +237,9 @@ const replacementRules = [
   ReplacementRule('Material implication', _materialImplication),
   ReplacementRule('Material equivalence', _materialEquivalence),
   ReplacementRule('Exportation', _exportation),
+  // Only p ∧ p into p (and ∨): the other way, p ∧ p comes from
+  // Conjunction and p ∨ p from Addition when a proof needs them.
   ReplacementRule('Tautology', _tautologyRemove),
-  // p into p ∧ p / p ∨ p: whole lines only, for the same reason as ¬¬.
-  ReplacementRule('Tautology', _tautologyAdd, maxDepth: 0),
   ReplacementRule('Definition of XOR', _xorDefinition),
   ReplacementRule('Definition of NAND', _nandDefinition),
   // The constant laws only simplify (towards fewer symbols).
@@ -400,11 +407,6 @@ Iterable<Expression> _tautologyRemove(Expression e) sync* {
       when (operator == _andOp || operator == _orOp) && left == right) {
     yield left;
   }
-}
-
-Iterable<Expression> _tautologyAdd(Expression e) sync* {
-  yield _and(e, e);
-  yield _or(e, e);
 }
 
 /// p ⊕ q ≡ ¬(p ↔ q)
