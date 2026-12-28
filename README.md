@@ -23,8 +23,9 @@ only) is the main target; the web build still works but is secondary.
   buttons, live parse errors); they are saved with the argument.
   **Generate Proof** checks the argument with a truth table: an invalid
   argument gets a counterexample (truth values that make every premise
-  true and the conclusion false). Building the step-by-step proof with
-  laws of logic is not built yet.
+  true and the conclusion false); a valid one gets a step-by-step proof
+  table (step, statement, justification) using the standard rules of
+  inference and replacement, found by an hMax-guided planning search.
 - **Bottom navigation bar** – Truth Table, Valid Argument and Settings
   tabs.
 - **Settings** – theme (Light, Dark, or Default to follow the phone) and
@@ -68,6 +69,8 @@ lib/
     parse_exception.dart    Error with column info
     truth_table.dart        Builds and classifies truth tables
     validity.dart           Valid / invalid (with counterexample) check
+    rules.dart              Rules of inference and replacement
+    proof_search.dart       Proof search (hMax) and proof checker
   ui/
     screens/                Full pages (home shell with nav bar, the
                             shared saved list, truth table and argument

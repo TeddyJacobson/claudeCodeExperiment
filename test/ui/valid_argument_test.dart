@@ -184,17 +184,32 @@ void main() {
     bool enabled(WidgetTester tester) =>
         tester.widget<FilledButton>(button()).onPressed != null;
 
-    testWidgets('a valid argument is reported valid', (tester) async {
+    testWidgets('a valid argument gets a proof table', (tester) async {
       await enter(tester, ['p -> q', 'p'], 'q');
       await tester.ensureVisible(button());
       await tapAndSettle(tester, button());
       expect(find.text('Valid argument'), findsOneWidget);
-      expect(tester.takeException(), isNull);
+      // Step | Statement | Justification, one row per line.
+      for (final text in ['Step', 'Statement', 'Justification']) {
+        expect(find.text(text), findsOneWidget);
+      }
+      expect(find.text('Premise'), findsNWidgets(2));
+      expect(find.text('1, 2, Modus ponens'), findsOneWidget);
+      expect(find.text('3'), findsOneWidget);
+      expect(tester.takeException(), isNull); // fits on a phone
 
       // Editing the argument clears the old verdict.
       await tester.enterText(field('Conclusion'), 'p');
       await tester.pumpAndSettle();
       expect(find.text('Valid argument'), findsNothing);
+    });
+
+    testWidgets('a longer proof fits on a phone', (tester) async {
+      await enter(tester, ['~p & q', 'r -> p', '~r -> s', 's -> t'], 't');
+      await tester.ensureVisible(button());
+      await tapAndSettle(tester, button());
+      expect(find.textContaining('Modus tollens'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('an invalid argument shows a counterexample', (tester) async {

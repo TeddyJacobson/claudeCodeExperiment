@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../logic/proof_search.dart';
 import '../../logic/validity.dart';
 import '../models/app_settings.dart';
 import '../models/argument_library.dart';
@@ -22,8 +23,8 @@ import '../widgets/syntax_help_dialog.dart';
 ///
 /// The name, Save button and unsaved-changes check come from
 /// [EditorScaffold]. "Generate Proof" first checks validity with a truth
-/// table: an invalid argument gets a counterexample. Searching for the
-/// proof itself is not built yet.
+/// table: an invalid argument gets a counterexample, a valid one a
+/// step-by-step proof (see `logic/proof_search.dart`).
 class ArgumentScreen extends StatefulWidget {
   /// Opens [argument] for editing, or a blank new one if it is null.
   const ArgumentScreen({super.key, this.argument});
@@ -55,6 +56,9 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
   /// Why the last check could not run (e.g. too many variables).
   String? _verdictError;
 
+  /// The proof found for a valid argument; null if the search gave up.
+  Proof? _proof;
+
   @override
   void initState() {
     super.initState();
@@ -80,6 +84,7 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
   void _onArgumentChanged() => setState(() {
     _verdict = null;
     _verdictError = null;
+    _proof = null;
   });
 
   /// Ready to check: a conclusion that parses, and no premise with an
@@ -90,12 +95,13 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
 
   void _generateProof() {
     setState(() {
+      final premises = _premises.expressions;
+      final conclusion = _conclusion.expression!;
       try {
-        _verdict = checkValidity(
-          _premises.expressions,
-          _conclusion.expression!,
-        );
+        _verdict = checkValidity(premises, conclusion);
         _verdictError = null;
+        // Only a valid argument has a proof to look for.
+        _proof = _verdict is Valid ? findProof(premises, conclusion) : null;
       } on ArgumentError catch (e) {
         _verdict = null;
         _verdictError = e.message.toString();
@@ -198,7 +204,11 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
             if (_verdict case final verdict?)
               Padding(
                 padding: const EdgeInsets.only(top: 16),
-                child: _VerdictCard(verdict: verdict, useBinary: useBinary),
+                child: _VerdictCard(
+                  verdict: verdict,
+                  proof: _proof,
+                  useBinary: useBinary,
+                ),
               ),
           ],
         ),
@@ -207,12 +217,19 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
   }
 }
 
-/// The result of "Generate Proof": valid, or invalid with the row of truth
-/// values that shows it.
+/// The result of "Generate Proof": valid with its proof, or invalid with
+/// the row of truth values that shows it.
 class _VerdictCard extends StatelessWidget {
-  const _VerdictCard({required this.verdict, required this.useBinary});
+  const _VerdictCard({
+    required this.verdict,
+    required this.proof,
+    required this.useBinary,
+  });
 
   final Validity verdict;
+
+  /// The proof of a valid argument, if one was found.
+  final Proof? proof;
 
   /// Show truth values as 1/0 (the app setting).
   final bool useBinary;
@@ -226,10 +243,11 @@ class _VerdictCard extends StatelessWidget {
         Icons.check_circle_outline,
         truthColors.trueColor,
         'Valid argument',
-        const TextSpan(
-          text:
-              'The conclusion follows from the premises. Building the '
-              'step-by-step proof is not available yet.',
+        TextSpan(
+          text: proof != null
+              ? 'The conclusion follows from the premises:'
+              : 'The conclusion follows from the premises, but no proof '
+                    'was found within the search limits.',
         ),
       ),
       Invalid(:final counterexample) => (
@@ -270,9 +288,72 @@ class _VerdictCard extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text.rich(body),
+            if (proof case final proof?) ...[
+              const SizedBox(height: 12),
+              _ProofTable(proof: proof, useBinary: useBinary),
+            ],
           ],
         ),
       ),
+    );
+  }
+}
+
+/// A proof as a ruled table: step number, the line, and its justification.
+class _ProofTable extends StatelessWidget {
+  const _ProofTable({required this.proof, required this.useBinary});
+
+  final Proof proof;
+  final bool useBinary;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final truthColors = TruthColors.of(context);
+    final headerStyle = theme.textTheme.labelLarge?.copyWith(
+      fontWeight: FontWeight.bold,
+    );
+
+    Widget cell(Widget child) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      child: child,
+    );
+
+    return Table(
+      border: TableBorder.all(color: colors.outlineVariant),
+      // Lines and justifications wrap on narrow phones; the step number
+      // column is only as wide as it needs to be.
+      columnWidths: const {
+        0: IntrinsicColumnWidth(),
+        1: FlexColumnWidth(),
+        2: FlexColumnWidth(),
+      },
+      defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+      children: [
+        TableRow(
+          decoration: BoxDecoration(color: colors.surfaceContainerHighest),
+          children: [
+            for (final header in ['Step', 'Statement', 'Justification'])
+              cell(Text(header, style: headerStyle)),
+          ],
+        ),
+        for (final (i, step) in proof.steps.indexed)
+          TableRow(
+            children: [
+              cell(Text('${i + 1}', textAlign: TextAlign.center)),
+              cell(
+                Text.rich(
+                  truthColors.highlightConstants(
+                    step.line.toString(),
+                    binary: useBinary,
+                  ),
+                ),
+              ),
+              cell(Text(step.justification, style: theme.textTheme.bodySmall)),
+            ],
+          ),
+      ],
     );
   }
 }
