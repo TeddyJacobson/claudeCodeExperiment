@@ -1,7 +1,7 @@
 import 'package:discrete_math_solver/main.dart';
 import 'package:discrete_math_solver/ui/models/saved_table.dart';
 import 'package:discrete_math_solver/ui/models/table_library.dart';
-import 'package:discrete_math_solver/ui/screens/table_list_screen.dart';
+import 'package:discrete_math_solver/ui/screens/saved_list_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -215,7 +215,7 @@ void main() {
     }
     await tester.pumpWidget(DiscreteMathApp(library: library));
     final listBar = find.descendant(
-      of: find.byType(TableListScreen),
+      of: find.byType(SavedListScreen<SavedTable, TableLibrary>),
       matching: find.byType(Scrollbar),
     );
     expect(tester.widget<Scrollbar>(listBar).thumbVisibility, isTrue);

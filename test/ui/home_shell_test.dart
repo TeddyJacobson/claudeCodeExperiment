@@ -1,7 +1,9 @@
 import 'package:discrete_math_solver/main.dart';
 import 'package:discrete_math_solver/ui/models/app_settings.dart';
 import 'package:discrete_math_solver/ui/screens/settings_screen.dart';
-import 'package:discrete_math_solver/ui/screens/table_list_screen.dart';
+import 'package:discrete_math_solver/ui/models/saved_table.dart';
+import 'package:discrete_math_solver/ui/models/table_library.dart';
+import 'package:discrete_math_solver/ui/screens/saved_list_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -21,7 +23,10 @@ void main() {
     expect(find.text('Truth Table Generator'), findsOneWidget); // app bar
     expect(find.text('Truth Table'), findsOneWidget); // nav bar label
     expect(find.text('Settings'), findsOneWidget); // nav bar label
-    expect(find.byType(TableListScreen), findsOneWidget);
+    expect(
+      find.byType(SavedListScreen<SavedTable, TableLibrary>),
+      findsOneWidget,
+    );
     expect(find.text('Create new'), findsOneWidget);
   });
 

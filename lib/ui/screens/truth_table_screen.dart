@@ -10,6 +10,7 @@ import '../models/saved_table.dart';
 import '../models/table_library.dart';
 import '../theme/truth_colors.dart';
 import '../utils/text_editing.dart';
+import '../widgets/editor_scaffold.dart';
 import '../widgets/proposition_field.dart';
 import '../widgets/scrollbar_view.dart';
 import '../widgets/symbol_toolbar.dart';
@@ -23,7 +24,8 @@ import '../widgets/truth_table_view.dart';
 /// live on every keystroke from every proposition that currently parses;
 /// invalid ones show their error under their own field and are left out.
 ///
-/// Leaving with unsaved changes asks whether to save or discard them.
+/// The name, Save button and unsaved-changes check come from
+/// [EditorScaffold].
 class TruthTableScreen extends StatefulWidget {
   /// Opens [table] for editing, or a blank new table if it is null.
   const TruthTableScreen({super.key, this.table});
@@ -34,19 +36,15 @@ class TruthTableScreen extends StatefulWidget {
   State<TruthTableScreen> createState() => _TruthTableScreenState();
 }
 
-/// What a save stores, used to tell whether there are unsaved changes.
-typedef _Content = ({String name, List<String> propositions, bool showSteps});
-
-/// The user's answer when leaving with unsaved changes.
-enum _LeaveChoice { save, discard }
+/// What a save stores besides the name, used to tell whether there are
+/// unsaved changes.
+typedef _Content = ({List<String> propositions, bool showSteps});
 
 class _TruthTableScreenState extends State<TruthTableScreen> {
   final List<PropositionInput> _inputs = [];
 
   /// Same id as the opened table, or a new one; saving again updates it.
   late final String _id = widget.table?.id ?? SavedItem.newId();
-
-  late final _nameController = TextEditingController(text: widget.table?.name);
 
   /// The content as last saved (or as opened), to detect unsaved changes.
   late _Content _savedContent;
@@ -81,72 +79,33 @@ class _TruthTableScreenState extends State<TruthTableScreen> {
     for (final input in _inputs) {
       input.dispose();
     }
-    _nameController.dispose();
     super.dispose();
   }
 
   _Content get _content => (
-    name: _nameController.text.trim(),
     propositions: [for (final input in _inputs) input.controller.text],
     showSteps: _showSteps,
   );
 
-  bool get _hasUnsavedChanges {
+  bool _hasUnsavedContent() {
     final now = _content;
-    return now.name != _savedContent.name ||
-        now.showSteps != _savedContent.showSteps ||
+    return now.showSteps != _savedContent.showSteps ||
         !listEquals(now.propositions, _savedContent.propositions);
   }
 
-  /// Saves the table under its name ("Untitled" if left blank) and
-  /// timestamps it.
-  void _save() {
-    if (_nameController.text.trim().isEmpty) _nameController.text = 'Untitled';
+  /// Saves the table under [name] and timestamps it.
+  void _save(String name) {
     final content = _content;
     NotifierScope.read<TableLibrary>(context).save(
       SavedTable(
         id: _id,
-        name: content.name,
+        name: name,
         propositions: content.propositions,
         showSteps: content.showSteps,
         lastEdited: DateTime.now(),
       ),
     );
     _savedContent = content;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('Saved "${content.name}"')));
-  }
-
-  /// Back arrow / system back: leave at once if everything is saved,
-  /// otherwise ask first.
-  Future<void> _leave() async {
-    if (_hasUnsavedChanges) {
-      final choice = await showDialog<_LeaveChoice>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Unsaved changes'),
-          content: const Text('Save this truth table before leaving?'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, _LeaveChoice.discard),
-              child: const Text('Discard'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, _LeaveChoice.save),
-              child: const Text('Save'),
-            ),
-          ],
-        ),
-      );
-      if (choice == null || !mounted) return; // cancelled
-      if (choice == _LeaveChoice.save) _save();
-    }
-    if (mounted) Navigator.of(context).pop();
   }
 
   /// Adds a proposition field at [index] (default: the end).
@@ -213,100 +172,56 @@ class _TruthTableScreenState extends State<TruthTableScreen> {
   @override
   Widget build(BuildContext context) {
     final useBinary = AppSettings.of(context).useBinary;
-    // Every way back (arrow, Android back gesture) goes through _leave.
-    return PopScope<void>(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _leave();
-      },
-      child: Scaffold(
-        appBar: AppBar(
-          // Always the colour Material uses once content scrolls under the
-          // bar, so the bar stands apart from the editor even at the top.
-          backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
-          scrolledUnderElevation: 0,
-          leading: BackButton(onPressed: _leave),
-          centerTitle: true,
-          // The table's name, edited in place.
-          title: TextField(
-            controller: _nameController,
-            textAlign: TextAlign.center,
-            textCapitalization: TextCapitalization.sentences,
-            style: Theme.of(context).textTheme.titleLarge,
-            decoration: InputDecoration(
-              hintText: 'Untitled',
-              // Faded well below real text so an unnamed table is obvious.
-              hintStyle: TextStyle(
-                color: Theme.of(context).colorScheme.onSurface
-                    .withValues(alpha: 0.35),
-              ),
-              border: InputBorder.none,
-              isDense: true,
-            ),
-          ),
-          actions: [
-            IconButton(
-              tooltip: 'Syntax help',
-              icon: const Icon(Icons.help_outline),
-              onPressed: () => showSyntaxHelp(context),
-            ),
-            TextButton(
-              onPressed: _save,
-              // The bundled font has no bold file, so Flutter synthesises
-              // the bold weight.
-              child: const Text(
-                'Save',
-                style: TextStyle(fontWeight: FontWeight.bold),
-              ),
-            ),
-            const SizedBox(width: 4),
-          ],
+    return EditorScaffold(
+      initialName: widget.table?.name,
+      hasUnsavedContent: _hasUnsavedContent,
+      onSave: _save,
+      actions: [
+        IconButton(
+          tooltip: 'Syntax help',
+          icon: const Icon(Icons.help_outline),
+          onPressed: () => showSyntaxHelp(context),
         ),
-        // One vertical scroll for the whole page, so any number of
-        // propositions and a tall table fit on a phone; the table inside
-        // only scrolls sideways.
-        body: SafeArea(
-          child: ScrollbarView(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+      ],
+      // One vertical scroll for the whole page, so any number of
+      // propositions and a tall table fit on a phone; the table inside
+      // only scrolls sideways.
+      body: ScrollbarView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _buildPropositionList(),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                _buildPropositionList(),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    FilledButton.tonalIcon(
-                      onPressed: _addInput,
-                      icon: const Icon(Icons.add),
-                      label: const Text('Add proposition'),
-                    ),
-                    SymbolToolbar(
-                      onInsert: _insertSymbol,
-                      useBinary: useBinary,
-                    ),
-                  ],
+                FilledButton.tonalIcon(
+                  onPressed: _addInput,
+                  icon: const Icon(Icons.add),
+                  label: const Text('Add proposition'),
                 ),
-                const SizedBox(height: 8),
-                // T/F vs 1/0 is app-wide, on the Settings screen.
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: FilterChip(
-                    label: const Text('Show steps'),
-                    selected: _showSteps,
-                    onSelected: (value) {
-                      _showSteps = value;
-                      _rebuildTable();
-                    },
-                  ),
-                ),
-                const SizedBox(height: 8),
-                _buildResult(useBinary),
+                SymbolToolbar(onInsert: _insertSymbol, useBinary: useBinary),
               ],
             ),
-          ),
+            const SizedBox(height: 8),
+            // T/F vs 1/0 is app-wide, on the Settings screen.
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: FilterChip(
+                label: const Text('Show steps'),
+                selected: _showSteps,
+                onSelected: (value) {
+                  _showSteps = value;
+                  _rebuildTable();
+                },
+              ),
+            ),
+            const SizedBox(height: 8),
+            _buildResult(useBinary),
+          ],
         ),
       ),
     );

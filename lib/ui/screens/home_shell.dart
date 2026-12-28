@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../models/saved_table.dart';
+import '../models/table_library.dart';
+import 'saved_list_screen.dart';
 import 'settings_screen.dart';
-import 'table_list_screen.dart';
+import 'truth_table_screen.dart';
 
 /// The app's top-level layout: the current page plus a bottom navigation
 /// bar (Truth Table, Settings).
@@ -22,7 +25,13 @@ class _HomeShellState extends State<HomeShell> {
       // while the other one is shown.
       body: IndexedStack(
         index: _page,
-        children: const [TableListScreen(), SettingsScreen()],
+        children: [
+          SavedListScreen<SavedTable, TableLibrary>(
+            title: 'Truth Table Generator',
+            editorBuilder: (table) => TruthTableScreen(table: table),
+          ),
+          const SettingsScreen(),
+        ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _page,
