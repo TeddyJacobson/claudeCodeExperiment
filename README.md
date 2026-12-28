@@ -16,14 +16,18 @@ only) is the main target; the web build still works but is secondary.
   tautology / contradiction / contingency verdict for each proposition.
   The whole page scrolls, so any number of propositions fits on a phone;
   wide tables scroll sideways. Scrollbars stay visible when there is more.
-- **Bottom navigation bar** – Truth Table (the saved list) and Settings
+- **Valid Argument Solver** *(in progress)* – its own tab with the same
+  saved list, Create new, swipe-to-delete and editor frame (name, back
+  arrow, Save, unsaved-changes check). The editor body is a stub for now.
+- **Bottom navigation bar** – Truth Table, Valid Argument and Settings
   tabs.
 - **Settings** – theme (Light, Dark, or Default to follow the phone) and
   whether truth values show as T/F or 1/0. The 1/0 choice applies to the
   table values, column headers, summary chips and the True/False symbol
   buttons. Both settings are saved on the device and restored at launch.
-  Settings also has **Delete all truth tables**, which warns that the data
-  will be permanently lost before deleting anything.
+  Settings also has **Delete all truth tables** and **Delete all
+  arguments**, which warn that the data will be permanently lost before
+  deleting anything.
 - **Syntax help** – the ? button lists every connective and the ways to
   type it.
 
@@ -58,13 +62,15 @@ lib/
     parse_exception.dart    Error with column info
     truth_table.dart        Builds and classifies truth tables
   ui/
-    screens/                Full pages (home shell with nav bar, saved
-                            table list, truth table editor, settings)
-    widgets/                Reusable pieces (proposition field, symbol bar,
-                            table, scroll view, syntax help dialog)
+    screens/                Full pages (home shell with nav bar, the
+                            shared saved list, truth table and argument
+                            editors, settings)
+    widgets/                Reusable pieces (editor frame, proposition
+                            field, symbol bar, table, scroll view, syntax
+                            help dialog)
     models/                 UI state and saved data (proposition fields,
-                            app settings, saved tables library, device
-                            storage)
+                            app settings, a generic saved-item library
+                            with one subclass per feature, device storage)
     theme/                  Colours and fonts
     utils/                  Small helpers (text insertion, T/F highlighting,
                             "last edited" labels, shortening long names)
