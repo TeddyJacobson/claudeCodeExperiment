@@ -42,9 +42,16 @@ class _EditorScaffoldState extends State<EditorScaffold> {
   late final _nameController = TextEditingController(text: widget.initialName);
 
   /// The name as last saved (or as opened), to detect unsaved changes.
-  late String _savedName = _name;
+  /// Set in [initState], not lazily, so it can't pick up a later edit.
+  late String _savedName;
 
   String get _name => _nameController.text.trim();
+
+  @override
+  void initState() {
+    super.initState();
+    _savedName = _name;
+  }
 
   @override
   void dispose() {

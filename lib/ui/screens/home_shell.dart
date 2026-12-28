@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 
+import '../models/argument_library.dart';
+import '../models/saved_argument.dart';
 import '../models/saved_table.dart';
 import '../models/table_library.dart';
+import 'argument_screen.dart';
 import 'saved_list_screen.dart';
 import 'settings_screen.dart';
 import 'truth_table_screen.dart';
 
 /// The app's top-level layout: the current page plus a bottom navigation
-/// bar (Truth Table, Settings).
+/// bar (Truth Table, Valid Argument, Settings).
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
 
@@ -30,6 +33,10 @@ class _HomeShellState extends State<HomeShell> {
             title: 'Truth Table Generator',
             editorBuilder: (table) => TruthTableScreen(table: table),
           ),
+          SavedListScreen<SavedArgument, ArgumentLibrary>(
+            title: 'Valid Argument Solver',
+            editorBuilder: (argument) => ArgumentScreen(argument: argument),
+          ),
           const SettingsScreen(),
         ],
       ),
@@ -41,6 +48,11 @@ class _HomeShellState extends State<HomeShell> {
             icon: Icon(Icons.table_chart_outlined),
             selectedIcon: Icon(Icons.table_chart),
             label: 'Truth Table',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.fact_check_outlined),
+            selectedIcon: Icon(Icons.fact_check),
+            label: 'Valid Argument',
           ),
           NavigationDestination(
             icon: Icon(Icons.settings_outlined),
