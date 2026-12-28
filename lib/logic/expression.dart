@@ -106,6 +106,18 @@ sealed class Expression {
   static String _wrap(Expression child, {required bool parenthesize}) =>
       parenthesize ? '($child)' : child.toString();
 
+  /// Each expression's printed form, computed once. Expressions are
+  /// immutable, and equality and hashing use the printed form, so caching
+  /// it keeps comparisons cheap (the proof search makes a great many).
+  static final _printed = Expando<String>('printed');
+
+  /// The expression in standard logic symbols with minimal parentheses.
+  @override
+  String toString() => _printed[this] ??= _print();
+
+  /// Builds the printed form; see [toString].
+  String _print();
+
   // Two expressions are equal when they print identically. Printing is
   // canonical (fixed symbols, minimal parentheses), so this is a cheap and
   // reliable way to de-duplicate repeated sub-expressions in a truth table.
@@ -142,7 +154,7 @@ final class Variable extends Expression {
   void _collectCompound(List<Expression> into) {}
 
   @override
-  String toString() => name;
+  String _print() => name;
 }
 
 /// The constants True (`T`) and False (`F`).
@@ -164,7 +176,7 @@ final class Constant extends Expression {
   void _collectCompound(List<Expression> into) {}
 
   @override
-  String toString() => value ? 'T' : 'F';
+  String _print() => value ? 'T' : 'F';
 }
 
 /// Negation: `¬operand`.
@@ -189,7 +201,7 @@ final class Not extends Expression {
   }
 
   @override
-  String toString() =>
+  String _print() =>
       '¬${Expression._wrap(operand, parenthesize: operand.precedence < Precedence.not)}';
 }
 
@@ -222,7 +234,7 @@ final class Binary extends Expression {
   }
 
   @override
-  String toString() {
+  String _print() {
     final leftNeedsParens = _needsParens(
       left,
       groupingSide: !operator.rightAssociative,
