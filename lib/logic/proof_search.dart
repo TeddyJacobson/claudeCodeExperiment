@@ -17,7 +17,8 @@
 /// Without limits there would be endless new formulas (p, p ∨ q,
 /// (p ∨ q) ∨ q...), so the search only keeps formulas no bigger than
 /// twice the largest premise or conclusion, lets Addition and Conjunction
-/// build only from pieces of the argument, and gives up after
+/// build only pieces of the argument (or formulas a replacement or two
+/// away from one), and gives up after
 /// [findProof]'s line limit.
 library;
 
@@ -76,27 +77,42 @@ class _Derivation {
 
 class _ProofSearch {
   _ProofSearch(this.premises, this.conclusion, this.maxLines) {
-    for (final formula in [...premises, conclusion]) {
-      _collectParts(formula, _targets);
-    }
-    // Anything ∨ the conclusion, for Addition: from contradictory premises
-    // p and ¬p, a proof goes p ∨ C, then C by disjunctive syllogism.
-    for (final part in [..._targets]) {
-      _targets.add(Binary(BinaryOperator.or, part, conclusion));
-    }
     var largest = 0;
     for (final formula in [...premises, conclusion]) {
       if (_size(formula) > largest) largest = _size(formula);
     }
     _sizeLimit = 2 * largest + 1;
+
+    final parts = <Expression>{};
+    for (final formula in [...premises, conclusion]) {
+      _collectParts(formula, parts);
+    }
+    _targets.addAll(parts);
+    // Also what one or two replacements turn into a part, e.g.
+    // (p → r) ∧ (r → p) for p ↔ r, or q ∨ ¬p for p → q.
+    var frontier = parts;
+    for (var step = 0; step < 2; step++) {
+      frontier = {
+        for (final target in frontier)
+          for (final rule in replacementRules)
+            for (final result in rule.applyAnywhere(target))
+              if (_size(result) <= _sizeLimit && !_targets.contains(result))
+                result,
+      };
+      _targets.addAll(frontier);
+    }
+    // Any part ∨ the conclusion, for Addition: from contradictory premises
+    // p and ¬p, a proof goes p ∨ C, then C by disjunctive syllogism.
+    for (final part in parts) {
+      _targets.add(Binary(BinaryOperator.or, part, conclusion));
+    }
   }
 
   final List<Expression> premises;
   final Expression conclusion;
   final int maxLines;
 
-  /// What Addition and Conjunction may build: every part of the premises
-  /// and conclusion, and any part ∨ the conclusion.
+  /// What Addition and Conjunction may build (see the constructor).
   final _targets = <Expression>{};
 
   late final int _sizeLimit;
@@ -325,9 +341,10 @@ class _ProofSearch {
   }
 }
 
-/// Checks [proof] line by line: it starts from [premises] only, every
-/// other line follows from the earlier lines it cites by the rule it
-/// names, and it ends with [conclusion].
+/// Checks [proof] line by line: its premise lines are all from
+/// [premises], every other line follows from the earlier lines it cites
+/// by the rule it names, and [conclusion] is one of its lines (the last,
+/// unless it is a premise).
 ///
 /// Independent of the search, so it can also check proofs from elsewhere.
 bool checkProof(Proof proof, List<Expression> premises, Expression conclusion) {

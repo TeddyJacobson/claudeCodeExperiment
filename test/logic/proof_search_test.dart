@@ -36,6 +36,7 @@ void main() {
     prove(['p -> q', 'r -> s', 'p || r'], 'q || s');
     prove(['(p & q) -> r', 'p', 'q'], 'r');
     prove(['p <-> q', 'p'], 'q');
+    prove(['p <-> q', 'q <-> r'], 'p <-> r'); // needs Conjunction of a non-part
     prove(['~(p & q)', 'p'], '~q');
     prove(['p -> q', '~p -> r', '~q'], 'r');
     prove(['p || (q & r)'], 'p || q');
