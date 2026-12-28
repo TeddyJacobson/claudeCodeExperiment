@@ -12,11 +12,12 @@ only) is the main target; the web build still works but is secondary.
 - **Truth table editor** – back arrow, the table's name (editable) and a
   Save button along the top. Leaving with unsaved changes asks whether to
   save or discard them. Add one or more propositions, each in its own
-  field, and get a live truth table, with optional intermediate "step" columns and a
-  tautology / contradiction / contingency verdict for each proposition.
+  field, and get a live truth table, with optional intermediate "step"
+  columns and a tautology / contradiction / contingency verdict for each
+  proposition.
   The whole page scrolls, so any number of propositions fits on a phone;
   wide tables scroll sideways. Scrollbars stay visible when there is more.
-- **Direct Proof Solver** *(in progress)* – its own tab with the same
+- **Direct Proof Solver** – its own tab with the same
   saved list, Create new, swipe-to-delete and editor frame (name, back
   arrow, Save, unsaved-changes check). Enter any number of premises and
   one conclusion, in fields that work like the truth table's (symbol
@@ -27,6 +28,14 @@ only) is the main target; the web build still works but is secondary.
   table (step, statement, justification) using the standard rules of
   inference and replacement, found by an hMax-guided planning search.
   The **Rules** button (book icon) lists every rule the solver can use.
+
+  Proofs are direct: each line follows from earlier ones, with no
+  assumptions (no conditional proof or proof by contradiction). An
+  argument with no premises, or one whose proof is very long, may be
+  reported valid with no proof found, since the search has limits to keep
+  the app responsive. The tests re-check every proof step by step with an
+  independent checker (`checkProof`) and check every rule against truth
+  tables.
 - **Bottom navigation bar** – Truth Table, Direct Proof and Settings
   tabs.
 - **Settings** – theme (Light, Dark, or Default to follow the phone) and
@@ -36,8 +45,8 @@ only) is the main target; the web build still works but is secondary.
   Settings also has **Delete all truth tables** and **Delete all
   arguments**, which warn that the data will be permanently lost before
   deleting anything.
-- **Syntax help** – the ? button lists every connective and the ways to
-  type it.
+- **Syntax help** – the ? button in either editor lists every connective
+  and the ways to type it.
 
 Everything is stored only on the device (with `shared_preferences`); the
 app makes no network requests.
@@ -77,8 +86,9 @@ lib/
                             shared saved list, truth table and argument
                             editors, settings)
     widgets/                Reusable pieces (editor frame, proposition
-                            field and field list, symbol bar, table, scroll view, syntax
-                            help dialog)
+                            field and field list, symbol bar, truth table
+                            and ruled tables, scroll view, syntax help and
+                            rules dialogs)
     models/                 UI state and saved data (proposition fields,
                             app settings, a generic saved-item library
                             with one subclass per feature, device storage)

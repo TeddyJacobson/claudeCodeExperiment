@@ -288,7 +288,12 @@ const replacementRules = [
   // The constant laws only simplify (towards fewer symbols).
   ReplacementRule('Identity laws', ['p ∧ T ≡ p', 'p ∨ F ≡ p'], _identity),
   ReplacementRule('Domination laws', ['p ∨ T ≡ T', 'p ∧ F ≡ F'], _domination),
-  ReplacementRule('Negation laws', ['p ∨ ¬p ≡ T', 'p ∧ ¬p ≡ F'], _negation),
+  ReplacementRule('Negation laws', [
+    'p ∨ ¬p ≡ T',
+    'p ∧ ¬p ≡ F',
+    '¬T ≡ F',
+    '¬F ≡ T',
+  ], _negation),
 ];
 
 /// ¬¬p ≡ p

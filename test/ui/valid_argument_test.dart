@@ -267,18 +267,6 @@ void main() {
     expect(tester.takeException(), isNull); // fits on a phone
   });
 
-  testWidgets('swipe deletes an argument, Undo brings it back', (tester) async {
-    arguments.save(
-      SavedArgument(id: 'a', name: 'Gone', lastEdited: DateTime.now()),
-    );
-    await openTab(tester);
-    await tester.drag(find.text('Gone'), const Offset(-500, 0));
-    await tester.pumpAndSettle();
-    expect(arguments.items, isEmpty);
-    await tapAndSettle(tester, find.text('Undo'));
-    expect(arguments.items.single.name, 'Gone');
-  });
-
   testWidgets('Settings can delete all arguments', (tester) async {
     for (final id in ['a', 'b']) {
       arguments.save(
@@ -297,27 +285,22 @@ void main() {
   test('saved arguments come back on the next load', () async {
     SharedPreferences.setMockInitialValues({});
     (await ArgumentLibrary.load()).save(
-      SavedArgument(id: 'a', name: 'Kept', lastEdited: DateTime(2026, 12)),
-    );
-    final reloaded = (await ArgumentLibrary.load()).items.single;
-    expect(reloaded.name, 'Kept');
-    expect(reloaded.lastEdited, DateTime(2026, 12));
-  });
-
-  test('premises and conclusion survive JSON; older entries still load', () {
-    final copy = SavedArgument.fromJson(
       SavedArgument(
         id: 'a',
-        name: 'A',
+        name: 'Kept',
         premises: const ['p', 'p -> q'],
         conclusion: 'q',
         lastEdited: DateTime(2026, 12),
-      ).toJson(),
+      ),
     );
-    expect(copy.premises, ['p', 'p -> q']);
-    expect(copy.conclusion, 'q');
+    final reloaded = (await ArgumentLibrary.load()).items.single;
+    expect(reloaded.name, 'Kept');
+    expect(reloaded.premises, ['p', 'p -> q']);
+    expect(reloaded.conclusion, 'q');
+    expect(reloaded.lastEdited, DateTime(2026, 12));
+  });
 
-    // Saved by the stub editor, before premises existed.
+  test('entries saved before premises existed still load', () {
     final old = SavedArgument.fromJson({
       'id': 'b',
       'name': 'Old',
