@@ -24,7 +24,7 @@ import '../widgets/syntax_help_dialog.dart';
 /// conclusion, in fields that work like the truth table's propositions.
 ///
 /// The name, Save button and unsaved-changes check come from
-/// [EditorScaffold]. "Generate Proof" first checks validity with a truth
+/// [EditorScaffold]. "Generate proof" first checks validity with a truth
 /// table: an invalid argument gets a counterexample, a valid one a
 /// step-by-step proof (see `logic/proof_search.dart`).
 class ArgumentScreen extends StatefulWidget {
@@ -51,7 +51,7 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
   /// The content as last saved (or as opened), to detect unsaved changes.
   late _Content _savedContent;
 
-  /// The last "Generate Proof" verdict; cleared whenever the argument
+  /// The last "Generate proof" verdict; cleared whenever the argument
   /// changes, so it never describes text that is no longer there.
   Validity? _verdict;
 
@@ -201,7 +201,7 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
               // error.
               onPressed: _canGenerate ? _generateProof : null,
               icon: const Icon(Icons.play_arrow),
-              label: const Text('Generate Proof'),
+              label: const Text('Generate proof'),
             ),
             if (_verdictError case final error?)
               Padding(
@@ -224,7 +224,7 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
   }
 }
 
-/// The result of "Generate Proof": valid with its proof, or invalid with
+/// The result of "Generate proof": valid with its proof, or invalid with
 /// the row of truth values that shows it.
 class _VerdictCard extends StatelessWidget {
   const _VerdictCard({

@@ -163,7 +163,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  group('Generate Proof', () {
+  group('Generate proof', () {
     /// Opens a new argument with [premises] and [conclusion] typed in.
     Future<void> enter(
       WidgetTester tester,
@@ -181,7 +181,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    Finder button() => find.widgetWithText(FilledButton, 'Generate Proof');
+    Finder button() => find.widgetWithText(FilledButton, 'Generate proof');
     bool enabled(WidgetTester tester) =>
         tester.widget<FilledButton>(button()).onPressed != null;
 

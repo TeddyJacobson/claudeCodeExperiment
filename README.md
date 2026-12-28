@@ -21,7 +21,7 @@ only) is the main target; the web build still works but is secondary.
   arrow, Save, unsaved-changes check). Enter any number of premises and
   one conclusion, in fields that work like the truth table's (symbol
   buttons, live parse errors); they are saved with the argument.
-  **Generate Proof** checks the argument with a truth table: an invalid
+  **Generate proof** checks the argument with a truth table: an invalid
   argument gets a counterexample (truth values that make every premise
   true and the conclusion false); a valid one gets a step-by-step proof
   table (step, statement, justification) using the standard rules of
