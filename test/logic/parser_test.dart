@@ -115,4 +115,24 @@ void main() {
       expectError(List.filled(5000, 'p').join('&'), maxPropositionLength);
     });
   });
+
+  test('expressions are equal exactly when they print the same', () {
+    final all = [
+      for (final source in [
+        'p', 'q', 'T', 'F', '~p', '~~p', '~(p & q)', '~p & q', //
+        'p & q', 'q & p', 'p | q', 'p xor q', 'p nand q', 'p -> q', 'p <-> q',
+        '(p & q) & r', 'p & (q & r)', '(p -> q) -> r', 'p -> (q -> r)',
+        '(p nand q) nand r', 'p nand (q nand r)', '(p & q) nand r',
+      ])
+        // Twice, so that equal ones are not the same object.
+        for (var i = 0; i < 2; i++) parseProposition(source),
+    ];
+    for (final a in all) {
+      for (final b in all) {
+        expect(a == b, '$a' == '$b', reason: '$a and $b');
+        if (a == b) expect(a.hashCode, b.hashCode);
+      }
+    }
+    expect(parseProposition('~(p & q)').size, 4);
+  });
 }
