@@ -28,7 +28,8 @@ logic problems. The web build still works but is secondary.
   argument gets a counterexample (truth values that make every premise
   true and the conclusion false); a valid one gets a step-by-step proof
   table (step, statement, justification) using the standard rules of
-  inference and replacement, found by an hMax-guided planning search.
+  inference and replacement, found by an hMax-guided planning search from
+  the premises that meets a short backward search from the conclusion.
   The **Rules** button (book icon) lists every rule the solver can use.
 
   Proofs are direct: each line follows from earlier ones, with no

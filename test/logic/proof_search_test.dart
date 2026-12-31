@@ -138,6 +138,23 @@ void main() {
     expect(checkProof(forward, premises, e('q')), isFalse);
   });
 
+  // The end of each of these proofs comes from the backward search; without
+  // it, they took more than the default limit.
+  for (final (premises, conclusion) in [
+    (['p xor ~q', 'p'], '~(p xor q)'),
+    (['p xor ~q', 'q xor r'], 'p xor r'),
+    (['(p nand q) nand r', '~q'], 'p nand r'),
+    (['p -> r', 'q -> r'], '(p or q) -> r'),
+    (['(p or q) -> r', 'q or r'], 'p or r'),
+  ]) {
+    test('searching from both ends proves ${premises.join(', ')} ∴ '
+        '$conclusion', () {
+      final given = [for (final p in premises) parseProposition(p)];
+      final goal = parseProposition(conclusion);
+      expect(checkProof(findProof(given, goal)!, given, goal), isTrue);
+    });
+  }
+
   // Formulas this long once used gigabytes of memory, crashing the app
   // before the search had even begun.
   for (final symbol in ['⊕', '↔', '∨']) {
