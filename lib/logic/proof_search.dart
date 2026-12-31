@@ -128,13 +128,13 @@ class _ProofSearch {
   _ProofSearch(this.premises, this.conclusion, this.limit) {
     var largest = 0;
     for (final formula in [...premises, conclusion]) {
-      if (_size(formula) > largest) largest = _size(formula);
+      if (formula.size > largest) largest = formula.size;
     }
     _sizeLimit = 2 * largest + 1;
     // ⊕ and ↔ are short but what they stand for is not, and a proof needs
     // room to write one out at a time.
     for (final formula in [...premises, conclusion]) {
-      final size = _size(formula) + _writingOutAdds(formula);
+      final size = formula.size + _writingOutAdds(formula);
       if (size > _sizeLimit) _sizeLimit = size;
     }
 
@@ -161,25 +161,41 @@ class _ProofSearch {
       }
     }
     _targets.addAll(parts);
-    // Also what one or two replacements turn into a part, e.g.
-    // (p → r) ∧ (r → p) for p ↔ r, or q ∨ ¬p for p → q.
-    var frontier = parts;
-    for (var step = 0; step < 2; step++) {
-      frontier = {
-        for (final target in frontier)
-          for (final rule in replacementRules)
-            for (final result in rule.applyAnywhere(target))
-              if (_size(result) <= _sizeLimit && !_targets.contains(result))
-                result,
-      };
-      _targets.addAll(frontier);
-    }
+    _addVariants(parts);
     // Any part ∨ the conclusion, for Addition: from contradictory premises
     // p and ¬p, a proof goes p ∨ C, then C by disjunctive syllogism.
     for (final part in parts) {
       _targets.add(Binary(BinaryOperator.or, part, conclusion));
     }
   }
+
+  /// Adds to [_targets] what one or two replacements turn [parts] into, e.g.
+  /// (p → r) ∧ (r → p) for p ↔ r, or q ∨ ¬p for p → q.
+  ///
+  /// Very long formulas have millions of these, so it stops when they take
+  /// up too much memory or time; the search then makes do with those it has.
+  void _addVariants(Set<Expression> parts) {
+    var room = _maxTargetSize;
+    var frontier = parts;
+    for (var step = 0; step < 2; step++) {
+      final variants = <Expression>{};
+      for (final target in frontier) {
+        for (final rule in replacementRules) {
+          for (final result in rule.applyAnywhere(target)) {
+            if (result.size > _sizeLimit || !_targets.add(result)) continue;
+            variants.add(result);
+            room -= result.size;
+          }
+        }
+        if (room < 0 || _clock.elapsed > maxSearchTime) return;
+      }
+      frontier = variants;
+    }
+  }
+
+  /// The most that all variants in [_targets] may add up to in size. Ordinary
+  /// arguments stay far below this.
+  static const _maxTargetSize = 2000000;
 
   final List<Expression> premises;
   final Expression conclusion;
@@ -208,8 +224,6 @@ class _ProofSearch {
 
   /// Conjunction targets, by each of their two sides.
   final _conjunctionTargetsByPart = <Expression, List<Binary>>{};
-
-  final _sizes = <Expression, int>{};
 
   final _clock = Stopwatch()..start();
 
@@ -242,8 +256,7 @@ class _ProofSearch {
         break;
       }
       if (_next.isEmpty || _outOfBudget) return null;
-      final level = _next.entries.toList()
-        ..sort((a, b) => a.value.hAdd.compareTo(b.value.hAdd));
+      final level = _byCost(_next);
       _next = {};
       for (final MapEntry(key: formula, value: derivation) in level) {
         if (_settled.containsKey(formula)) continue;
@@ -286,7 +299,7 @@ class _ProofSearch {
   /// Records a way to reach [formula] from settled [from] lines, if it is
   /// within the limits and beats what is known.
   void _offer(Expression formula, String rule, List<Expression> from) {
-    if (_settled.containsKey(formula) || _size(formula) > _sizeLimit) return;
+    if (_settled.containsKey(formula) || formula.size > _sizeLimit) return;
     var hMax = 0, hAdd = 1;
     for (final line in from) {
       final d = _settled[line]!;
@@ -297,8 +310,28 @@ class _ProofSearch {
     final known = _next[formula];
     if (known == null || derivation.hAdd < known.hAdd) {
       _next[formula] = derivation;
+      if (_next.length > 2 * limit) _pruneNext();
     }
   }
+
+  /// Forgets the formulas of the next level that the limit would never let
+  /// the search get to, to save memory. Loses no proofs: later offers can
+  /// only push them further back, and a cheaper way to one offers it again.
+  void _pruneNext() {
+    final kept = _byCost(_next).take(limit - _settled.length + 1);
+    _next = Map.fromEntries([
+      ...kept,
+      // Reached, so the search is about to end with it.
+      if (_next[conclusion] case final derivation?)
+        MapEntry(conclusion, derivation),
+    ]);
+  }
+
+  static List<MapEntry<Expression, _Derivation>> _byCost(
+    Map<Expression, _Derivation> level,
+  ) =>
+      level.entries.toList()
+        ..sort((a, b) => a.value.hAdd.compareTo(b.value.hAdd));
 
   void _index(Expression f) {
     void add<K>(Map<K, List<Expression>> map, K key) =>
@@ -399,22 +432,16 @@ class _ProofSearch {
     return Proof(steps);
   }
 
-  int _size(Expression e) => _sizes[e] ??= switch (e) {
-    Variable() || Constant() => 1,
-    Not(:final operand) => 1 + _size(operand),
-    Binary(:final left, :final right) => 1 + _size(left) + _size(right),
-  };
-
   /// The most that [e] grows by writing out one of its p ↔ q as
   /// (p ∧ q) ∨ (¬p ∧ ¬q), or one p ⊕ q as the negation of that.
-  int _writingOutAdds(Expression e) => switch (e) {
+  static int _writingOutAdds(Expression e) => switch (e) {
     Variable() || Constant() => 0,
     Not(:final operand) => _writingOutAdds(operand),
     Binary(:final operator, :final left, :final right) => [
       _writingOutAdds(left),
       _writingOutAdds(right),
-      if (operator == BinaryOperator.iff) 4 + _size(left) + _size(right),
-      if (operator == BinaryOperator.xor) 5 + _size(left) + _size(right),
+      if (operator == BinaryOperator.iff) 4 + left.size + right.size,
+      if (operator == BinaryOperator.xor) 5 + left.size + right.size,
     ].reduce(max),
   };
 

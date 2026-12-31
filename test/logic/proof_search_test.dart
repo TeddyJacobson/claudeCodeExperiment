@@ -136,4 +136,20 @@ void main() {
     ]);
     expect(checkProof(forward, premises, e('q')), isFalse);
   });
+
+  // Formulas this long once used gigabytes of memory, crashing the app
+  // before the search had even begun.
+  for (final symbol in ['⊕', '↔', '∨']) {
+    test('the longest formulas of $symbol do not run away', () {
+      final longest = [for (var i = 0; i < 125; i++) 'pqrst'[i % 5]]
+          .join(symbol);
+      final clock = Stopwatch()..start();
+      findProof(
+        [parseProposition(longest)],
+        parseProposition('p & ~p'),
+        limit: 20,
+      );
+      expect(clock.elapsed, lessThan(const Duration(seconds: 20)));
+    });
+  }
 }
