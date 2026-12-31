@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../ai/claude_client.dart';
 import '../../ai/proof_writer.dart';
 import '../../logic/proof.dart';
+import '../../logic/proof_search.dart';
 import '../../logic/validity.dart';
 import '../models/api_key_store.dart';
 import '../models/app_settings.dart';
@@ -79,8 +80,10 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
   /// reached).
   String? _verdictError;
 
-  /// The proof found for a valid argument; null if the search gave up.
+  /// The proof found for a valid argument; null if the search gave up, for
+  /// [_noProofReason].
   Proof? _proof;
+  NoProofReason? _noProofReason;
 
   /// The proof being worked on; null when none is.
   _Job? _job;
@@ -154,7 +157,7 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
       final verdict = checkValidity(premises, conclusion);
       // Only a valid argument has a proof to look for.
       if (verdict is! Valid) {
-        setState(() => _showResult(verdict, null));
+        setState(() => _showResult(verdict));
         return;
       }
     } on ArgumentError catch (e) {
@@ -171,7 +174,11 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
       final claude = ClaudeClient(apiKey);
       await _waitForProof(
         _Job('Asking Claude...', cancel: claude.close),
-        writeProof(claude, premises, conclusion),
+        writeProof(
+          claude,
+          premises,
+          conclusion,
+        ).then((proof) => (proof: proof, reason: null)),
       );
     } else {
       await _waitForProof(
@@ -182,17 +189,18 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
     }
   }
 
-  /// Shows [result] once it is ready, unless [job] was dropped meanwhile. Any
-  /// proof already showing stays until then, so a failure loses nothing.
-  Future<void> _waitForProof(_Job job, Future<Proof?> result) async {
+  /// Shows the result of [search] once it is ready, unless [job] was dropped
+  /// meanwhile. Any proof already showing stays until then, so a failure loses
+  /// nothing.
+  Future<void> _waitForProof(_Job job, Future<SearchResult> search) async {
     setState(() {
       _job = job;
       _verdictError = null;
     });
-    Proof? proof;
+    SearchResult? result;
     String? error;
     try {
-      proof = await result;
+      result = await search;
     } on ClaudeException catch (e) {
       error = e.message;
     } finally {
@@ -203,17 +211,18 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
     setState(() {
       _job = null;
       if (error == null) {
-        _showResult(const Valid(), proof);
+        _showResult(const Valid(), result);
       } else {
         _verdictError = error;
       }
     });
   }
 
-  /// Makes [verdict] and [proof] the current result. If the proof is the same
-  /// as the one showing or the one last saved, that one's explanation (which
-  /// cost the user money) is kept.
-  void _showResult(Validity verdict, Proof? proof) {
+  /// Makes [verdict] and the outcome of the search (if there was one) the
+  /// current result. If the proof is the same as the one showing or the one
+  /// last saved, that one's explanation (which cost the user money) is kept.
+  void _showResult(Validity verdict, [SearchResult? result]) {
+    final proof = result?.proof;
     String? explanation;
     for (final known in [_content, _savedContent]) {
       if (_sameProof(known.proof, proof)) explanation ??= known.explanation;
@@ -221,6 +230,7 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
     _verdict = verdict;
     _verdictError = null;
     _proof = proof;
+    _noProofReason = result?.reason;
     _explanation = explanation;
   }
 
@@ -339,6 +349,7 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
                 child: VerdictCard(
                   verdict: verdict,
                   proof: _proof,
+                  noProofReason: _noProofReason,
                   explanation: _explanation,
                   onExplained: (text) => setState(() => _explanation = text),
                   conclusion: _conclusion.expression!,

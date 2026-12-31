@@ -18,7 +18,7 @@ void main() {
   test('a search really can run in the background', () async {
     final premises = [parseProposition('p xor q'), parseProposition('p')];
     final conclusion = parseProposition('~q');
-    final proof = await searchInBackground(
+    final (:proof, reason: _) = await searchInBackground(
       premises,
       conclusion,
       defaultSearchLimit,
@@ -59,11 +59,44 @@ void main() {
     expect(find.text('5,000 formulas (default)'), findsOneWidget);
   });
 
+  testWidgets('only suggests raising the limit when that could help', (
+    tester,
+  ) async {
+    usePhoneScreen(tester);
+    final usual = findProofInBackground;
+    addTearDown(() => findProofInBackground = usual);
+    final highest = AppSettings.searchLimitOptions.last;
+    for (final (reason, limit, message) in [
+      (NoProofReason.limit, defaultSearchLimit, 'You can raise it in Settings'),
+      (NoProofReason.limit, highest, 'even with the highest search limit'),
+      (NoProofReason.time, defaultSearchLimit, 'ran out of time'),
+      (NoProofReason.exhausted, defaultSearchLimit, 'trying every formula'),
+      (NoProofReason.noPremises, defaultSearchLimit, 'at least one premise'),
+    ]) {
+      findProofInBackground = (_, _, _) async => (proof: null, reason: reason);
+      final settings = AppSettings(searchLimit: limit);
+      addTearDown(settings.dispose);
+      await tester.pumpWidget(
+        DiscreteMathApp(key: UniqueKey(), settings: settings),
+      );
+      await tapAndSettle(tester, find.text('Direct Proof'));
+      await tapAndSettle(tester, find.text('Create new'));
+      await tester.enterText(propositionFields.last, 'p or ~p');
+      await tester.pump();
+      await tapAndSettle(tester, find.text('Generate proof'));
+      expect(find.textContaining(message), findsOneWidget);
+      expect(
+        find.textContaining('raise it'),
+        message.contains('raise it') ? findsOneWidget : findsNothing,
+      );
+    }
+  });
+
   testWidgets('the editor uses the limit and drops a stale result', (
     tester,
   ) async {
     usePhoneScreen(tester);
-    final result = Completer<Proof?>();
+    final result = Completer<SearchResult>();
     int? used;
     final usual = findProofInBackground;
     addTearDown(() => findProofInBackground = usual);
@@ -98,7 +131,7 @@ void main() {
     await tester.enterText(propositionFields.last, 'q');
     await tester.pump();
     expect(find.text('Generate proof'), findsOneWidget);
-    result.complete(null);
+    result.complete((proof: null, reason: NoProofReason.limit));
     await tester.pumpAndSettle();
     expect(find.text('Valid argument'), findsNothing);
   });

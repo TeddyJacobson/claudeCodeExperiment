@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../logic/expression.dart';
 import '../../logic/proof.dart';
+import '../../logic/proof_search.dart';
 import '../../logic/validity.dart';
+import '../models/app_settings.dart';
 import '../theme/truth_colors.dart';
 import 'claude_note.dart';
 import 'proof_explanation.dart';
@@ -15,6 +17,7 @@ class VerdictCard extends StatelessWidget {
     super.key,
     required this.verdict,
     required this.proof,
+    required this.noProofReason,
     required this.explanation,
     required this.onExplained,
     required this.conclusion,
@@ -26,6 +29,9 @@ class VerdictCard extends StatelessWidget {
   /// The proof of a valid argument, if one was found.
   final Proof? proof;
 
+  /// Why there is no [proof] of a valid argument.
+  final NoProofReason? noProofReason;
+
   /// Claude's explanation of [proof], if there is one yet, and what to do
   /// with a new one.
   final String? explanation;
@@ -36,6 +42,32 @@ class VerdictCard extends StatelessWidget {
 
   /// Show truth values as 1/0 (the app setting).
   final bool useBinary;
+
+  /// Says why there is no proof. Only suggests raising the search limit if
+  /// that could help and it isn't at its highest already.
+  String _noProofText(BuildContext context) {
+    if (noProofReason == NoProofReason.noPremises) {
+      return 'The conclusion is always true, but the solver needs at least '
+          'one premise to build a proof from.';
+    }
+    final atHighestLimit =
+        AppSettings.of(context).searchLimit ==
+        AppSettings.searchLimitOptions.last;
+    final why = switch (noProofReason) {
+      NoProofReason.time =>
+        'the solver ran out of time. It stops looking for a proof after '
+            '${maxSearchTime.inMinutes} minute.',
+      NoProofReason.limit when atHighestLimit =>
+        'no proof was found, even with the highest search limit.',
+      NoProofReason.limit =>
+        'no proof was found within the search limit. You can raise it in '
+            'Settings.',
+      _ =>
+        'no proof was found after trying every formula the solver could '
+            'build.',
+    };
+    return 'The conclusion follows from the premises, but $why';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -49,9 +81,7 @@ class VerdictCard extends StatelessWidget {
         TextSpan(
           text: proof != null
               ? 'The conclusion follows from the premises:'
-              : 'The conclusion follows from the premises, but no proof '
-                    'was found within the search limit. You can raise it '
-                    'in Settings.',
+              : _noProofText(context),
         ),
       ),
       Invalid(:final counterexample) => (

@@ -103,6 +103,24 @@ void main() {
     expect(findProof([], e('p || ~p')), isNull);
   });
 
+  test('says why it gave up', () {
+    final premises = [e('p xor q'), e('q xor r')];
+    NoProofReason? reason(List<Expression> premises, {Duration? maxTime}) =>
+        searchForProof(
+          premises,
+          e('s'),
+          limit: 50,
+          maxTime: maxTime ?? maxSearchTime,
+        ).reason;
+    expect(reason([]), NoProofReason.noPremises);
+    expect(reason(premises), NoProofReason.limit);
+    expect(reason(premises, maxTime: Duration.zero), NoProofReason.time);
+    expect(searchForProof([e('p')], e('p')).reason, isNull);
+    // From p alone there is little to build, and never q.
+    final small = searchForProof([e('p')], e('q'), limit: 100000);
+    expect(small.reason, NoProofReason.exhausted);
+  });
+
   test('the checker allows any citing order and reversed equivalences', () {
     final premises = [e('p -> q'), e('p')];
     final proof = Proof([

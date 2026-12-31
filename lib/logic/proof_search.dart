@@ -33,28 +33,58 @@ import 'expression.dart';
 import 'proof.dart';
 import 'rules.dart';
 
-/// How many different formulas [findProof] reaches before giving up, unless
+/// How many different formulas [searchForProof] reaches before giving up, unless
 /// told otherwise.
 const defaultSearchLimit = 5000;
 
-/// [findProof] also gives up after this long, whatever its limit: a few very
+/// [searchForProof] also gives up after this long, whatever its limit: a few very
 /// long arguments would otherwise take many minutes.
 const maxSearchTime = Duration(minutes: 1);
 
-/// Searches for a proof of [conclusion] from [premises]; null if none was
-/// found within [limit] formulas. A higher limit can find more proofs, but
-/// takes longer to give up.
+/// Why a search ended without a proof.
+enum NoProofReason {
+  /// There was nothing to start from.
+  noPremises,
+
+  /// It ran for as long as it may.
+  time,
+
+  /// It reached as many formulas as it may; a higher limit could help.
+  limit,
+
+  /// It tried every formula it can build from these premises.
+  exhausted,
+}
+
+/// A proof, or the reason why there is none.
+typedef SearchResult = ({Proof? proof, NoProofReason? reason});
+
+/// Searches for a proof of [conclusion] from [premises], giving up after
+/// [limit] formulas or [maxTime]. A higher limit can find more proofs, but
+/// takes longer to give up. Only tests change [maxTime].
 ///
 /// Only call this for valid arguments (see `validity.dart`): for invalid
-/// ones it always searches until the limit.
+/// ones it always searches until it has to give up.
+SearchResult searchForProof(
+  List<Expression> premises,
+  Expression conclusion, {
+  int limit = defaultSearchLimit,
+  Duration maxTime = maxSearchTime,
+}) {
+  if (premises.isEmpty) {
+    return (proof: null, reason: NoProofReason.noPremises);
+  }
+  final search = _ProofSearch(premises, conclusion, limit, maxTime);
+  final proof = search.run();
+  return (proof: proof, reason: proof == null ? search.stopReason : null);
+}
+
+/// The proof from [searchForProof], for when the reason doesn't matter.
 Proof? findProof(
   List<Expression> premises,
   Expression conclusion, {
   int limit = defaultSearchLimit,
-}) {
-  if (premises.isEmpty) return null; // nothing to start from
-  return _ProofSearch(premises, conclusion, limit).run();
-}
+}) => searchForProof(premises, conclusion, limit: limit).proof;
 
 /// How a formula was first reached at its cheapest cost.
 class _Derivation {
@@ -82,7 +112,7 @@ class _Route {
 }
 
 class _ProofSearch {
-  _ProofSearch(this.premises, this.conclusion, this.limit) {
+  _ProofSearch(this.premises, this.conclusion, this.limit, this.maxTime) {
     final argument = [...premises, conclusion];
     _sizeLimit = [
       for (final formula in argument) ...[
@@ -149,7 +179,7 @@ class _ProofSearch {
             room -= result.size;
           }
         }
-        if (room < 0 || _clock.elapsed > maxSearchTime) return;
+        if (room < 0 || _outOfTime) return;
       }
       frontier = variants;
     }
@@ -171,6 +201,7 @@ class _ProofSearch {
   final List<Expression> premises;
   final Expression conclusion;
   final int limit;
+  final Duration maxTime;
 
   /// What Addition and Conjunction may build (see the constructor).
   final _targets = <Expression>{};
@@ -216,7 +247,7 @@ class _ProofSearch {
         // Not among the replacements, which only use this one to simplify.
         add(Binary(BinaryOperator.or, formula, formula), 'Tautology');
         if (_routes.length >= _backwardLimit || room < 0) return;
-        if (_clock.elapsed > maxSearchTime) return;
+        if (_outOfTime) return;
       }
       frontier = further;
     }
@@ -267,8 +298,16 @@ class _ProofSearch {
 
   final _clock = Stopwatch()..start();
 
-  bool get _outOfBudget =>
-      _settled.length >= limit || _clock.elapsed > maxSearchTime;
+  bool get _outOfTime => _clock.elapsed > maxTime;
+  bool get _atLimit => _settled.length >= limit;
+
+  /// Why [run] stopped, if it found no proof. Time comes first, because then
+  /// a higher limit would not have helped.
+  NoProofReason get stopReason => _outOfTime
+      ? NoProofReason.time
+      : _atLimit
+      ? NoProofReason.limit
+      : NoProofReason.exhausted;
 
   Proof? run() {
     for (final target in _targets) {
@@ -306,7 +345,7 @@ class _ProofSearch {
           if (_settled.length >= _enough) return _best;
           if (derivation.hAdd >= _bestCost) continue; // can't be shorter
         }
-        if (_outOfBudget) return _best;
+        if (_outOfTime || _atLimit) return _best;
         if (_settled.containsKey(formula)) continue;
         _settle(formula, derivation);
       }

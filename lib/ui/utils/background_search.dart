@@ -1,12 +1,11 @@
 import 'package:flutter/foundation.dart';
 
 import '../../logic/expression.dart';
-import '../../logic/proof.dart';
 import '../../logic/proof_search.dart';
 
-/// Runs [findProof] without freezing the app, which a high limit otherwise
+/// Runs [searchForProof] without freezing the app, which a high limit otherwise
 /// would for several seconds. Tests swap in a direct call.
-Future<Proof?> Function(
+Future<SearchResult> Function(
   List<Expression> premises,
   Expression conclusion,
   int limit,
@@ -14,7 +13,7 @@ Future<Proof?> Function(
 findProofInBackground = searchInBackground;
 
 /// The real [findProofInBackground].
-Future<Proof?> searchInBackground(
+Future<SearchResult> searchInBackground(
   List<Expression> premises,
   Expression conclusion,
   int limit,
@@ -25,5 +24,5 @@ Future<Proof?> searchInBackground(
   return compute(_search, (premises, conclusion, limit));
 }
 
-Proof? _search((List<Expression>, Expression, int) argument) =>
-    findProof(argument.$1, argument.$2, limit: argument.$3);
+SearchResult _search((List<Expression>, Expression, int) argument) =>
+    searchForProof(argument.$1, argument.$2, limit: argument.$3);
