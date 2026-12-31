@@ -14,7 +14,7 @@
 /// | iff         | `↔`  `<->`  `<=>`  `⇔`  `iff`           |
 /// | true/false  | `T` `F` `⊤` `⊥` `1` `0` `true` `false`  |
 ///
-/// Word forms are case-insensitive. Any other identifier (letters, digits and
+/// Word forms are case-insensitive. Any other identifier (letters, digits, and
 /// `_`, starting with a letter) is an atomic proposition, e.g. `p`, `q2`.
 library;
 
@@ -169,7 +169,7 @@ Iterable<({int start, int end, bool value})> findConstants(String source) =>
           ),
         );
 
-/// Decides whether [word] is a keyword, a constant or a variable name.
+/// Decides whether [word] is a keyword, a constant, or a variable name.
 TokenType _classifyWord(String word) {
   // A lone capital T or F is a constant; lowercase t/f stay usable as
   // variable names.

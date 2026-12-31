@@ -157,7 +157,7 @@ sealed class Expression {
   @override
   String toString();
 
-  /// How many variables, constants and connectives this is made of.
+  /// How many variables, constants, and connectives this is made of.
   int get size;
 
   /// The connective that joins this expression's outermost parts, if any.
@@ -172,7 +172,8 @@ sealed class Expression {
 
   // Expressions are equal when they have the same structure. The proof search
   // compares and holds a great many, so compound ones work out their hash,
-  // size and connectives once, from their parts; keeping any text instead used gigabytes.
+  // size, and connectives once, from their parts. (Keeping their text instead
+  // used gigabytes.)
   @override
   bool operator ==(Object other);
 

@@ -41,7 +41,7 @@ final List<({int? tab, String title, String text, String limits})> _steps = [
     tab: 2,
     title: 'Settings',
     text:
-        'Change the theme, how truth values are shown and how far the solver '
+        'Change the theme, how truth values are shown, and how far the solver '
         'searches for a proof. You can also delete all your saved truth '
         'tables or arguments.',
     limits:

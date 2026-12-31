@@ -28,7 +28,7 @@ few steps as you can, using only these rules:
 $_rules
 
 Each step applies one rule once. A step has:
-- line: the new statement, written with ¬ ∧ ∨ ⊕ ↑ → ↔ T F, parentheses and the
+- line: the new statement, written with ¬ ∧ ∨ ⊕ ↑ → ↔ T F, parentheses, and the
   argument's own variable names.
 - rule: the rule's name, exactly as listed.
 - from: the numbers of the earlier lines the rule is applied to, in the order

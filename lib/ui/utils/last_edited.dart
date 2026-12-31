@@ -1,5 +1,5 @@
 /// Short, friendly description of when something was last edited, e.g.
-/// "Just now", "5 min ago", "3 h ago", "Yesterday", "4 days ago" or
+/// "Just now", "5 min ago", "3 h ago", "Yesterday", "4 days ago", or
 /// "Mar 7, 2026" for anything older than a week.
 ///
 /// [now] is only passed by tests.

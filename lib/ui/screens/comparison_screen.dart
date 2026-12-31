@@ -188,7 +188,7 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
   }
 }
 
-/// "0.42 ms", "31 ms" or "6.2 s".
+/// "0.42 ms", "31 ms", or "6.2 s".
 String formatTime(Duration time) {
   final ms = time.inMicroseconds / 1000;
   if (ms >= 1000) return '${(ms / 1000).toStringAsFixed(1)} s';

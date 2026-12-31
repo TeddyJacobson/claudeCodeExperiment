@@ -10,7 +10,7 @@ discrete math course. ${checked ? 'The proof you are given is\nalready checked a
 Start with one or two sentences on the overall idea of the proof. Then go
 through the steps after the premises in order, each as its own short paragraph
 starting with "Step N:". Say what the rule named in the justification does and
-how it applies to the lines it cites, in plain language. Do not add, skip or
+how it applies to the lines it cites, in plain language. Do not add, skip, or
 change steps.
 
 Write plain text only, with no Markdown or LaTeX, because the app shows it as

@@ -19,7 +19,7 @@ import 'parse_exception.dart';
 
 /// Longest proposition accepted, in characters.
 ///
-/// Parsing, printing and evaluating are all recursive, so an absurdly long
+/// Parsing, printing, and evaluating are all recursive, so an absurdly long
 /// input (e.g. thousands of pasted `(` or `p & p & ...`) could overflow the
 /// stack and crash the app. No textbook proposition comes close to this.
 const int maxPropositionLength = 250;

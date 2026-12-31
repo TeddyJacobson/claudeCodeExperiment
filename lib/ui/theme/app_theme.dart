@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 /// The app's light and dark themes.
 ///
 /// Uses Material 3's monochrome scheme so surfaces are neutral greys (the
-/// dark background is a near-black #131313) rather than
-/// tinted by a brand colour. Colour is saved for meaning: green/red truth
-/// values (see `truth_colors.dart`) and highlighted table columns.
+/// dark background is a near-black #131313) rather than tinted by a brand
+/// colour. Colour is saved for meaning: green and red truth values (see
+/// `truth_colors.dart`), and red for errors and anything destructive.
 ///
 /// The font is Noto Sans Mongolian, with Noto Sans Math as a fallback for
 /// the logic symbols it lacks. Both are bundled in `assets/fonts` (see

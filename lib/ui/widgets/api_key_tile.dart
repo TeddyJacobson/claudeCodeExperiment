@@ -5,7 +5,7 @@ import '../models/api_key_store.dart';
 import '../models/notifier_scope.dart';
 
 /// Settings row for the Claude API key: shows whether one is set (only its
-/// last characters), and opens a dialog to enter, replace or remove it.
+/// last characters), and opens a dialog to enter, replace, or remove it.
 class ApiKeyTile extends StatelessWidget {
   const ApiKeyTile({super.key});
 
@@ -26,7 +26,7 @@ class ApiKeyTile extends StatelessWidget {
   }
 }
 
-/// Enter, replace or remove the key. A saved key is never shown again.
+/// Enter, replace, or remove the key. A saved key is never shown again.
 class _ApiKeyDialog extends StatefulWidget {
   const _ApiKeyDialog({required this.store});
 

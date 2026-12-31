@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 /// The frame every saved-item editor shares: a back arrow, the item's name
-/// (edited in place) and a Save button along the top, with [body] below.
+/// (edited in place), and a Save button along the top, with [body] below.
 ///
 /// It owns the name. Leaving with unsaved changes (to the name, or to the
 /// content as reported by [hasUnsavedContent]) asks whether to save or
