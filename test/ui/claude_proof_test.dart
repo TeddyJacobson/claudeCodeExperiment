@@ -12,8 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 
-import '../ai/claude_client_test.dart' show fakeClaude, json;
-import '../ai/proof_writer_test.dart' show proofReply;
+import '../ai/helpers.dart';
 import 'helpers.dart';
 
 const _note = 'Deduced by Claude, which can make mistakes.';
@@ -65,7 +64,7 @@ void main() {
     await tap(tester, 'Argument a');
   }
 
-  testWidgets('Claude\'s proof is shown like any other, saved and reopened', (
+  testWidgets('Claude\'s proof is shown like any other, saved, and reopened', (
     tester,
   ) async {
     fakeClaude((_) async => _wrongProof);

@@ -8,16 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
-/// Answers every request with [handler] instead of the network.
-void fakeClaude(MockClientHandler handler) {
-  final real = ClaudeClient.newHttpClient;
-  ClaudeClient.newHttpClient = () => MockClient(handler);
-  addTearDown(() => ClaudeClient.newHttpClient = real);
-}
-
-/// A response with [body] as JSON.
-http.Response json(Object body, [int status = 200]) =>
-    http.Response.bytes(utf8.encode(jsonEncode(body)), status);
+import 'helpers.dart';
 
 /// The user-facing message when Claude's reply is [handler]'s.
 Future<String> messageFor(MockClientHandler handler) async {
@@ -82,15 +73,9 @@ void main() {
     );
   });
 
-  test('a refused, cut-off or empty answer is not shown as one', () async {
-    Future<String> forReply(String stopReason, String text) => messageFor(
-      (_) async => json({
-        'stop_reason': stopReason,
-        'content': [
-          {'type': 'text', 'text': text},
-        ],
-      }),
-    );
+  test('a refused, cut-off, or empty answer is not shown as one', () async {
+    Future<String> forReply(String stopReason, String text) =>
+        messageFor((_) async => textReply(text, stopReason: stopReason));
     expect(await forReply('refusal', 'Partial'), contains('declined'));
     expect(await forReply('max_tokens', 'Partial'), contains('cut off'));
     expect(await forReply('end_turn', ''), contains('empty'));

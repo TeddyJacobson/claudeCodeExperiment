@@ -9,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 Expression e(String text) => parseProposition(text);
 
-/// Finds a proof, and checks it line by line and that storing it as JSON
+/// Finds a proof, checks it line by line, and checks that storing it as JSON
 /// loses nothing.
 Proof prove(List<String> premises, String conclusion) {
   final ps = [for (final p in premises) e(p)];
@@ -149,9 +149,7 @@ void main() {
   ]) {
     test('searching from both ends proves ${premises.join(', ')} ∴ '
         '$conclusion', () {
-      final given = [for (final p in premises) parseProposition(p)];
-      final goal = parseProposition(conclusion);
-      expect(checkProof(findProof(given, goal)!, given, goal), isTrue);
+      prove(premises, conclusion);
     });
   }
 
@@ -163,9 +161,7 @@ void main() {
   ]) {
     test('trying short formulas first proves ${premises.join(', ')} ∴ '
         '$conclusion', () {
-      final given = [for (final p in premises) parseProposition(p)];
-      final goal = parseProposition(conclusion);
-      expect(checkProof(findProof(given, goal)!, given, goal), isTrue);
+      prove(premises, conclusion);
     });
   }
 

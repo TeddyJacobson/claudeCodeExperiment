@@ -12,10 +12,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers.dart';
 
-/// The argument-name field in the editor's app bar.
-Finder get nameField =>
-    find.descendant(of: find.byType(AppBar), matching: find.byType(TextField));
-
 /// The text field labelled [label] ("Premise 1", "Conclusion"...).
 Finder field(String label) => find.descendant(
   of: find.ancestor(
@@ -27,11 +23,6 @@ Finder field(String label) => find.descendant(
 
 String textOf(WidgetTester tester, String label) =>
     tester.widget<TextField>(field(label)).controller!.text;
-
-Future<void> tapAndSettle(WidgetTester tester, Finder finder) async {
-  await tester.tap(finder);
-  await tester.pumpAndSettle();
-}
 
 void main() {
   late ArgumentLibrary arguments;
@@ -120,7 +111,7 @@ void main() {
     expect(find.text('Direct Proof Solver'), findsOneWidget);
   });
 
-  testWidgets('conclusion: parse errors, symbol buttons and clearing', (
+  testWidgets('conclusion: parse errors, symbol buttons, and clearing', (
     tester,
   ) async {
     await openTab(tester);
@@ -320,17 +311,16 @@ void main() {
     expect(tester.takeException(), isNull); // fits on a phone
   });
 
-  testWidgets('Settings can delete all arguments', (tester) async {
+  testWidgets('Settings can delete the only argument', (tester) async {
     usePhoneScreen(tester);
-    for (final id in ['a', 'b']) {
-      arguments.save(
-        SavedArgument(id: id, name: id, lastEdited: DateTime.now()),
-      );
-    }
+    arguments.save(
+      SavedArgument(id: 'a', name: 'Only', lastEdited: DateTime.now()),
+    );
     await tester.pumpWidget(DiscreteMathApp(arguments: arguments));
     await tapAndSettle(tester, find.byIcon(Icons.settings_outlined));
-    expect(find.text('2 saved arguments'), findsOneWidget);
+    expect(find.text('1 saved argument'), findsOneWidget);
     await tapAndSettle(tester, find.text('Delete all arguments'));
+    expect(find.textContaining('Your saved argument will be'), findsOneWidget);
     await tapAndSettle(tester, find.text('Delete all'));
     expect(arguments.items, isEmpty);
     expect(find.text('No saved arguments'), findsOneWidget);

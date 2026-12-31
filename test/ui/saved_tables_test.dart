@@ -7,22 +7,13 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers.dart';
 
-/// The table-name field in the editor's app bar.
-Finder get nameField =>
-    find.descendant(of: find.byType(AppBar), matching: find.byType(TextField));
-
-Future<void> tapAndSettle(WidgetTester tester, Finder finder) async {
-  await tester.tap(finder);
-  await tester.pumpAndSettle();
-}
-
 void main() {
   late TableLibrary library;
 
   setUp(() => library = TableLibrary());
   tearDown(() => library.dispose());
 
-  testWidgets('create, name and save a table; it appears in the list', (
+  testWidgets('create, name, and save a table; it appears in the list', (
     tester,
   ) async {
     await openNewTable(

@@ -15,15 +15,6 @@ void main() {
     expect(find.text('p ∨ ¬p:  Tautology'), findsOneWidget);
   });
 
-  testWidgets('symbol buttons insert at the cursor', (tester) async {
-    await openNewTable(tester);
-    await tester.enterText(propositionFields, 'p');
-    await tester.tap(find.widgetWithText(OutlinedButton, '∧'));
-    await tester.pump();
-    final field = tester.widget<TextField>(propositionFields);
-    expect(field.controller!.text, 'p∧');
-  });
-
   testWidgets('symbol bar offers ↑ but not easy-to-type parentheses', (
     tester,
   ) async {
@@ -55,13 +46,6 @@ void main() {
     expect(tester.takeException(), isNull);
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
-  testWidgets('parse errors are shown', (tester) async {
-    await openNewTable(tester);
-    await tester.enterText(propositionFields, 'p &');
-    await tester.pump();
-    expect(find.textContaining('Column 4'), findsOneWidget);
-  });
-
   testWidgets('each proposition gets its own field', (tester) async {
     await openNewTable(tester);
 
@@ -87,14 +71,18 @@ void main() {
     expect(find.textContaining('Column 4'), findsNothing);
   });
 
-  testWidgets('symbol buttons target the focused field', (tester) async {
+  testWidgets('symbol buttons insert at the cursor of the focused field', (
+    tester,
+  ) async {
     await openNewTable(tester);
     await tester.tap(find.text('Add proposition'));
     await tester.pump();
-    await tester.enterText(propositionFields.first, 'q');
+    await tester.enterText(propositionFields.first, 'pq');
+    tester.widget<TextField>(propositionFields.first).controller!.selection =
+        const TextSelection.collapsed(offset: 1);
     await tester.tap(find.widgetWithText(OutlinedButton, '∨'));
     await tester.pump();
     final fields = tester.widgetList<TextField>(propositionFields);
-    expect(fields.map((f) => f.controller!.text), ['q∨', '']);
+    expect(fields.map((f) => f.controller!.text), ['p∨q', '']);
   });
 }

@@ -9,7 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 
-import '../ai/claude_client_test.dart' show fakeClaude, json;
+import '../ai/helpers.dart';
 import 'helpers.dart';
 
 void main() {
@@ -53,7 +53,7 @@ void main() {
     expect(find.text('1, 2, Modus ponens'), findsOneWidget);
   }
 
-  testWidgets('offered only with AI, the setting and a key', (tester) async {
+  testWidgets('offered only with AI, the setting, and a key', (tester) async {
     for (final (ai, explain, key) in [
       (false, true, 'sk-ant-test'),
       (true, false, 'sk-ant-test'),
@@ -70,12 +70,7 @@ void main() {
   ) async {
     final replies = [
       json({'error': <String, String>{}}, 401),
-      json({
-        'stop_reason': 'end_turn',
-        'content': [
-          {'type': 'text', 'text': 'Step 3: q follows.'},
-        ],
-      }),
+      textReply('Step 3: q follows.'),
     ];
     var asked = 0;
     fakeClaude((_) async => replies[asked++]);
@@ -103,12 +98,7 @@ void main() {
     var asked = 0;
     fakeClaude((_) async {
       asked++;
-      return json({
-        'stop_reason': 'end_turn',
-        'content': [
-          {'type': 'text', 'text': 'Because.'},
-        ],
-      });
+      return textReply('Because.');
     });
     final library = ArgumentLibrary([
       SavedArgument(

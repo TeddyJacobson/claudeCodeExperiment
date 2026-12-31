@@ -11,8 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 
-import '../ai/claude_client_test.dart' show fakeClaude, json;
-import '../ai/proof_writer_test.dart' show proofReply;
+import '../ai/helpers.dart';
 import 'helpers.dart';
 
 /// Claude's reply giving hMax's own (correct) proof of the argument asked

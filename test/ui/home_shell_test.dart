@@ -30,20 +30,7 @@ void main() {
     expect(find.text('Create new'), findsOneWidget);
   });
 
-  testWidgets('Settings tab opens the settings screen and back', (
-    tester,
-  ) async {
-    await tester.pumpWidget(const DiscreteMathApp());
-    await openSettings(tester);
-    expect(find.byType(SettingsScreen), findsOneWidget);
-    expect(find.text('Theme'), findsOneWidget);
-
-    await tester.tap(find.byIcon(Icons.table_chart_outlined));
-    await tester.pumpAndSettle();
-    expect(find.text('Create new'), findsOneWidget);
-  });
-
-  testWidgets('theme choice: Light, Dark and System (phone)', (tester) async {
+  testWidgets('theme choice: Light, Dark, and System (phone)', (tester) async {
     // Tests start with the platform in light mode.
     await tester.pumpWidget(const DiscreteMathApp());
     await openSettings(tester);
@@ -93,15 +80,6 @@ void main() {
     expect(lastTile.hitTestable(), findsOneWidget);
   });
 
-  testWidgets('starts in dark mode when the phone is in dark mode', (
-    tester,
-  ) async {
-    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
-    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
-    await tester.pumpWidget(const DiscreteMathApp());
-    expect(currentBrightness(tester), Brightness.dark);
-  });
-
   testWidgets('1 / 0 setting changes the table and the symbol buttons', (
     tester,
   ) async {
@@ -141,13 +119,5 @@ void main() {
     await tester.tap(find.byTooltip('True'));
     await tester.pump();
     expect(find.text('p -> q1'), findsOneWidget);
-  });
-
-  testWidgets('opens with given settings', (tester) async {
-    final settings = AppSettings(themeMode: ThemeMode.dark, useBinary: true);
-    addTearDown(settings.dispose);
-    await openNewTable(tester, app: DiscreteMathApp(settings: settings));
-    expect(currentBrightness(tester), Brightness.dark);
-    expect(find.text('0'), findsWidgets);
   });
 }

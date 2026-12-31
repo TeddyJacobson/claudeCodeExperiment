@@ -8,7 +8,7 @@ String canonical(String input) => parseProposition(input).toString();
 
 void main() {
   group('notation', () {
-    test('ASCII, Unicode and word forms all parse to the same thing', () {
+    test('ASCII, Unicode, and word forms all parse to the same thing', () {
       const expected = '¬p ∧ q ∨ r → s ↔ t';
       expect(canonical('~p & q || r -> s <-> t'), expected);
       expect(canonical('!p && q || r => s <=> t'), expected);
@@ -51,7 +51,6 @@ void main() {
     test('associative chains stay flat but keep the other grouping', () {
       expect(canonical('p & q & r'), 'p ∧ q ∧ r');
       expect(canonical('p & (q & r)'), 'p ∧ (q ∧ r)');
-      expect(canonical('p -> q -> r'), 'p → q → r');
     });
   });
 
@@ -62,13 +61,9 @@ void main() {
       expect(canonical('p | q'), 'p ↑ q');
     });
 
-    test('a single | is the Sheffer stroke, a double || is or', () {
+    test('a single | is NAND, which binds tighter than || (or)', () {
       expect(canonical('p | q || r'), 'p ↑ q ∨ r');
       expect(canonical('p||q|r'), 'p ∨ q ↑ r');
-    });
-
-    test('binds like ∧, tighter than ∨', () {
-      expect(canonical('p || q nand r'), 'p ∨ q ↑ r');
     });
 
     test('chains are always parenthesised since ↑ is not associative', () {

@@ -6,11 +6,20 @@ import 'package:discrete_math_solver/ui/widgets/proposition_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// The proposition text fields (not the table-name field in the app bar).
+/// The proposition text fields (not [nameField]).
 Finder get propositionFields => find.descendant(
   of: find.byType(PropositionField),
   matching: find.byType(TextField),
 );
+
+/// The item's name field in an editor's app bar.
+Finder get nameField =>
+    find.descendant(of: find.byType(AppBar), matching: find.byType(TextField));
+
+Future<void> tapAndSettle(WidgetTester tester, Finder finder) async {
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
 
 /// Starts [app], taps "Create new" and types [text] into the editor's
 /// first proposition (skipped when empty).

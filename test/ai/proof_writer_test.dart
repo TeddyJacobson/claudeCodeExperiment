@@ -6,25 +6,8 @@ import 'package:discrete_math_solver/logic/parser.dart';
 import 'package:discrete_math_solver/logic/proof.dart';
 import 'package:discrete_math_solver/logic/proof_search.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
 
-import 'claude_client_test.dart' show fakeClaude, json;
-
-/// Claude's reply giving [steps] as (line, rule, from).
-http.Response proofReply(List<(String, String, List<int>)> steps) => json({
-  'stop_reason': 'end_turn',
-  'content': [
-    {
-      'type': 'text',
-      'text': jsonEncode({
-        'steps': [
-          for (final (line, rule, from) in steps)
-            {'line': line, 'rule': rule, 'from': from},
-        ],
-      }),
-    },
-  ],
-});
+import 'helpers.dart';
 
 void main() {
   final premises = [
@@ -88,15 +71,7 @@ void main() {
         ]),
         'readable',
       ),
-      (
-        json({
-          'stop_reason': 'end_turn',
-          'content': [
-            {'type': 'text', 'text': 'Sure! First...'},
-          ],
-        }),
-        'readable',
-      ),
+      (textReply('Sure! First...'), 'readable'),
     ]) {
       fakeClaude((_) async => reply);
       await expectLater(

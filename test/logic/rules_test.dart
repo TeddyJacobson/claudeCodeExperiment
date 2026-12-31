@@ -28,7 +28,7 @@ Set<Expression> infer(
     )
     .toSet();
 
-/// A random formula over p, q and r, at most [depth] connectives deep.
+/// A random formula over p, q, and r, at most [depth] connectives deep.
 Expression randomFormula(Random random, int depth) {
   if (depth == 0 || random.nextInt(4) == 0) {
     final atoms = [
