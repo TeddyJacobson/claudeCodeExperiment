@@ -5,6 +5,7 @@ import '../../ai/comparison.dart';
 import '../models/api_key_store.dart';
 import '../models/notifier_scope.dart';
 import '../theme/truth_colors.dart';
+import '../utils/format_count.dart';
 import '../widgets/claude_widgets.dart';
 import '../widgets/ruled_table.dart';
 import '../widgets/scrollbar_view.dart';
@@ -98,7 +99,7 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
               onPressed: _asking == null ? _run : null,
               icon: _asking == null
                   ? const Icon(Icons.play_arrow)
-                  : const AskingClaudeIcon(),
+                  : const BusyIcon(),
               label: Text(
                 _asking != null
                     ? 'Asking Claude (${_claude.length + 1} of $count)...'
@@ -194,7 +195,7 @@ String formatRatio(double ratio) {
     unit *= 10;
   }
   rounded = (ratio / unit).round() * unit;
-  return '$rounded'.replaceAllMapped(RegExp(r'\B(?=(\d{3})+$)'), (_) => ',');
+  return formatCount(rounded);
 }
 
 /// A time, with a tick or cross for whether the proof was correct.

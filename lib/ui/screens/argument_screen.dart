@@ -15,6 +15,7 @@ import '../models/proposition_list.dart';
 import '../models/saved_argument.dart';
 import '../models/saved_item.dart';
 import '../theme/truth_colors.dart';
+import '../utils/background_search.dart';
 import '../widgets/claude_widgets.dart';
 import '../widgets/editor_scaffold.dart';
 import '../widgets/proof_explanation.dart';
@@ -53,6 +54,16 @@ typedef _Content = ({
   String? explanation,
 });
 
+/// Work on finding a proof.
+class _Job {
+  _Job(this.label, {required this.cancel});
+
+  /// What the button says meanwhile.
+  final String label;
+
+  final VoidCallback cancel;
+}
+
 class _ArgumentScreenState extends State<ArgumentScreen> {
   /// Same id as the opened argument, or a new one; saving again updates it.
   late final String _id = widget.argument?.id ?? SavedItem.newId();
@@ -74,8 +85,8 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
   /// The proof found for a valid argument; null if the search gave up.
   Proof? _proof;
 
-  /// The request for a proof that Claude is answering; null when none is.
-  ClaudeClient? _asking;
+  /// The proof being worked on; null when none is.
+  _Job? _job;
 
   /// Claude's explanation of [_proof], once the user has asked for it.
   String? _explanation;
@@ -98,7 +109,7 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
 
   @override
   void dispose() {
-    _asking?.close();
+    _job?.cancel();
     _premises.dispose();
     _conclusion.dispose();
     super.dispose();
@@ -123,9 +134,9 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
     _verdictError = null;
     _proof = null;
     _explanation = null;
-    // An answer about the old argument is no use any more.
-    _asking?.close();
-    _asking = null;
+    // A proof of the old argument is no use any more.
+    _job?.cancel();
+    _job = null;
   });
 
   /// Ready to check: a conclusion that parses, and no premise with an
@@ -134,60 +145,67 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
       _conclusion.expression != null &&
       _premises.inputs.every((input) => input.error == null);
 
-  void _generateProof() {
+  Future<void> _generateProof() async {
     final premises = _premises.expressions;
     final conclusion = _conclusion.expression!;
-    final apiKey = AppSettings.read(context).proveWithClaude
+    final settings = AppSettings.read(context);
+    final apiKey = settings.proveWithClaude
         ? NotifierScope.read<ApiKeyStore>(context).key
         : null;
     try {
       // Always a truth table: it is instant and never wrong.
       final verdict = checkValidity(premises, conclusion);
-      // Only a valid argument has a proof to look for, and only one with
-      // something to deduce is worth asking Claude about.
-      if (apiKey != null &&
-          verdict is Valid &&
-          premises.isNotEmpty &&
-          !premises.contains(conclusion)) {
-        _askForProof(apiKey, premises, conclusion);
+      // Only a valid argument has a proof to look for.
+      if (verdict is! Valid) {
+        setState(() => _showResult(verdict, null));
         return;
       }
-      final proof = verdict is Valid ? findProof(premises, conclusion) : null;
-      setState(() => _showResult(verdict, proof));
     } on ArgumentError catch (e) {
       setState(() {
         _verdict = null;
         _verdictError = e.message.toString();
       });
+      return;
+    }
+    // Claude is only worth asking when there is something to deduce.
+    if (apiKey != null &&
+        premises.isNotEmpty &&
+        !premises.contains(conclusion)) {
+      final claude = ClaudeClient(apiKey);
+      await _waitForProof(
+        _Job('Asking Claude...', cancel: claude.close),
+        writeProof(claude, premises, conclusion),
+      );
+    } else {
+      await _waitForProof(
+        // A search can't be stopped early; its result is just ignored.
+        _Job('Searching...', cancel: () {}),
+        findProofInBackground(premises, conclusion, settings.searchLimits),
+      );
     }
   }
 
-  /// Has Claude write the proof. Any proof already showing stays until there
-  /// is a new one, so a failed request loses nothing.
-  Future<void> _askForProof(
-    String apiKey,
-    List<Expression> premises,
-    Expression conclusion,
-  ) async {
-    final claude = ClaudeClient(apiKey);
+  /// Shows [result] once it is ready, unless [job] was dropped meanwhile. Any
+  /// proof already showing stays until then, so a failure loses nothing.
+  Future<void> _waitForProof(_Job job, Future<Proof?> result) async {
     setState(() {
-      _asking = claude;
+      _job = job;
       _verdictError = null;
     });
     Proof? proof;
     String? error;
     try {
-      proof = await writeProof(claude, premises, conclusion);
+      proof = await result;
     } on ClaudeException catch (e) {
       error = e.message;
     } finally {
-      claude.close();
+      job.cancel();
     }
     // Left the editor, or changed the argument meanwhile.
-    if (!mounted || _asking != claude) return;
+    if (!mounted || _job != job) return;
     setState(() {
-      _asking = null;
-      if (proof != null) {
+      _job = null;
+      if (error == null) {
         _showResult(const Valid(), proof);
       } else {
         _verdictError = error;
@@ -316,16 +334,12 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
                 minimumSize: const Size.fromHeight(52),
               ),
               // Disabled until there is a conclusion and nothing has an
-              // error, and while Claude is answering.
-              onPressed: _canGenerate && _asking == null
-                  ? _generateProof
-                  : null,
-              icon: _asking == null
+              // error, and while a proof is being worked on.
+              onPressed: _canGenerate && _job == null ? _generateProof : null,
+              icon: _job == null
                   ? const Icon(Icons.play_arrow)
-                  : const AskingClaudeIcon(),
-              label: Text(
-                _asking == null ? 'Generate proof' : 'Asking Claude...',
-              ),
+                  : const BusyIcon(),
+              label: Text(_job?.label ?? 'Generate proof'),
             ),
             if (_verdictError case final error?)
               Padding(
@@ -392,7 +406,8 @@ class _VerdictCard extends StatelessWidget {
           text: proof != null
               ? 'The conclusion follows from the premises:'
               : 'The conclusion follows from the premises, but no proof '
-                    'was found within the search limits.',
+                    'was found within the search limits. You can raise them '
+                    'in Settings.',
         ),
       ),
       Invalid(:final counterexample) => (

@@ -9,10 +9,11 @@ import '../models/table_library.dart';
 import '../theme/truth_colors.dart';
 import '../widgets/api_key_tile.dart';
 import '../widgets/scrollbar_view.dart';
+import '../widgets/search_limits_tile.dart';
 import 'comparison_screen.dart';
 
 /// App-wide choices: theme (light, dark, or the phone's default) and how
-/// truth values are shown (T/F or 1/0), the opt-in Gen AI features, and
+/// truth values are shown (T/F or 1/0), the search limits, the opt-in Gen AI features, and
 /// deleting all saved items.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -64,6 +65,7 @@ class SettingsScreen extends StatelessWidget {
               selected: settings.useBinary,
               onChanged: (binary) => settings.useBinary = binary,
             ),
+            const SearchLimitsTile(),
             const Divider(),
             SwitchListTile(
               secondary: const Icon(Icons.auto_awesome_outlined),

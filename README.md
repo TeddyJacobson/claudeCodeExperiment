@@ -43,7 +43,9 @@ logic problems. The web build still works but is secondary.
 - **Settings** – theme (Light, Dark, or System to follow the phone) and
   whether truth values show as T/F or 1/0. The 1/0 choice applies to the
   table values, column headers, summary chips and the True/False symbol
-  buttons. Both settings are saved on the device and restored at launch.
+  buttons. **hMax search limits** sets how many formulas the proof search
+  tries, and how large they may get, before it gives up. All settings are
+  saved on the device and restored at launch.
   Settings also has **Delete all truth tables** and **Delete all
   arguments**, which warn that the data will be permanently lost before
   deleting anything.

@@ -101,7 +101,7 @@ class _ProofExplanationState extends State<ProofExplanation> {
               onPressed: _asking == null ? () => _explain(apiKey!) : null,
               icon: _asking == null
                   ? const Icon(Icons.auto_awesome_outlined)
-                  : const AskingClaudeIcon(),
+                  : const BusyIcon(),
               label: Text(
                 _asking != null
                     ? 'Asking Claude...'

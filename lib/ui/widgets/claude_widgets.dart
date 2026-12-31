@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-/// A button icon showing that Claude is being asked.
-class AskingClaudeIcon extends StatelessWidget {
-  const AskingClaudeIcon({super.key});
+/// A button icon showing that something is being worked on.
+class BusyIcon extends StatelessWidget {
+  const BusyIcon({super.key});
 
   @override
   Widget build(BuildContext context) => const SizedBox.square(
