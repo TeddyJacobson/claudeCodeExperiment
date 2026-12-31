@@ -9,25 +9,26 @@ logic problems. The web build still works but is secondary.
   (name and when it was last edited, newest first) under a "Create new"
   button. Tap one to open it; swipe it left to delete it (with Undo).
   Tables are saved on the device.
-- **Truth table editor** – back arrow, the table's name (editable) and a
+- **Truth table editor** – back arrow, the table's name (editable), and a
   Save button along the top. Leaving with unsaved changes asks whether to
   save or discard them. Add one or more propositions, each in its own
   field, and get a live truth table, with optional intermediate "step"
-  columns and a tautology / contradiction / contingency verdict for each
-  proposition.
-  The whole page scrolls, so any number of propositions fits on a phone;
-  wide tables scroll sideways. Scrollbars stay visible when there is more.
-- **Direct Proof Solver** – a tab with the same saved list, Create new,
-  swipe-to-delete and editor frame (name, back arrow, Save, unsaved-changes
-  check) as the Truth Table tab. Enter any number of premises and
-  one conclusion, in fields that work like the truth table's (symbol
-  buttons, live parse errors). Saving keeps them, along with the
-  proof (and Claude's explanation of it) if there is one, for when the
-  argument is reopened.
+  columns and a verdict (tautology, contradiction, or contingency) for each
+  proposition. The whole page scrolls, so any number of propositions fits on
+  a phone, and wide tables scroll sideways. Scrollbars stay visible when
+  there is more. A proposition can have up to 250 characters, and a table up
+  to 12 variables.
+- **Direct Proof Solver** – a tab with the same saved list, "Create new"
+  button, swipe-to-delete, and editor frame as the Truth Table tab. Enter
+  any number of premises and one conclusion, in fields that work like the
+  truth table's (symbol buttons, live parse errors). Saving keeps them,
+  along with the proof (and Claude's explanation of it) if there is one,
+  for when the argument is reopened.
+
   **Generate proof** checks the argument with a truth table: an invalid
   argument gets a counterexample (truth values that make every premise
-  true and the conclusion false); a valid one gets a step-by-step proof
-  table (step, statement, justification) using the standard rules of
+  true and the conclusion false), and a valid one gets a step-by-step proof
+  table (step, statement, and justification) using the standard rules of
   inference and replacement, found by an hMax-guided planning search from
   the premises that meets a short backward search from the conclusion.
   The **Rules** button (book icon) lists every rule the solver can use.
@@ -35,24 +36,23 @@ logic problems. The web build still works but is secondary.
   Proofs are direct: each line follows from earlier ones, with no
   assumptions (no conditional proof or proof by contradiction). An
   argument with no premises, or one whose proof is very long, may be
-  reported valid with no proof found, since the search has limits to keep
-  the app responsive. The tests re-check every proof step by step with an
-  independent checker (`checkProof`) and check every rule against truth
-  tables.
-- **Bottom navigation bar** – Truth Table, Direct Proof and Settings
+  reported valid with no proof found, since the search gives up after one
+  minute or a set number of formulas, whichever comes first. The tests
+  re-check every proof step by step with an independent checker
+  (`checkProof`) and check every rule against truth tables.
+- **Bottom navigation bar** – Truth Table, Direct Proof, and Settings
   tabs.
 - **Tutorial** – the first time the app opens, a welcome is followed by three
   popups that point at the tabs in turn, saying what each is for and what
   its limits are.
 - **Settings** – theme (Light, Dark, or System to follow the phone) and
   whether truth values show as T/F or 1/0. The 1/0 choice applies to the
-  table values, column headers, summary chips and the True/False symbol
+  table values, column headers, summary chips, and the True/False symbol
   buttons. **Proof Search Limit** sets how many formulas the proof search
-  tries before it gives up. All settings are
-  saved on the device and restored at launch.
-  Settings also has **Delete all truth tables** and **Delete all
-  arguments**, which warn that the data will be permanently lost before
-  deleting anything.
+  tries before it gives up. All settings are saved on the device and
+  restored at launch. Settings also has **Delete all truth tables** and
+  **Delete all arguments**, which warn that the data will be permanently
+  lost before deleting anything.
 - **Gen AI features** – off by default. Turning them on in
   Settings adds a place to enter your own Claude API key (from the
   [Claude Console](https://platform.claude.com)), and these options:
@@ -74,12 +74,12 @@ logic problems. The web build still works but is secondary.
   and the ways to type it.
 
 Everything is stored only on the device. The app goes online only when you
-tap a button that asks Claude, which sends that argument or proof and
-your API key to the Claude API. Settings and saved items use `shared_preferences`. The
-Claude API key is kept apart: on Android it is encrypted with a key held
-by the Android Keystore (`flutter_secure_storage`) and left out of
-backups, and on the web it is never saved, only kept until the page
-closes.
+tap a button that asks Claude, which sends that argument or proof and your
+API key to the Claude API. Settings and saved items use
+`shared_preferences`. The Claude API key is kept apart: on Android it is
+encrypted with a key held by the Android Keystore
+(`flutter_secure_storage`) and left out of backups, and on the web it is
+never saved, only kept until the page closes.
 
 Propositions can be typed with a normal keyboard or with the symbol buttons:
 
@@ -111,7 +111,7 @@ lib/
     validity.dart           Valid / invalid (with counterexample) check
     rules.dart              Rules of inference and replacement
     proof.dart              A proof, and the checker that judges one
-    proof_search.dart       Finds proofs (hMax)
+    proof_search.dart       Finds proofs (hMax, plus a short backward search)
   ai/
     claude_client.dart      Asks the Claude API a question
     proof_explainer.dart    What Claude is told when explaining a proof
@@ -120,23 +120,24 @@ lib/
   ui/
     screens/                Full pages (home shell with nav bar, the
                             shared saved list, truth table and argument
-                            editors, settings, hMax vs Claude)
+                            editors, settings, and hMax vs Claude)
     widgets/                Reusable pieces (editor frame, proposition
                             field and field list, symbol bar, truth table
                             and ruled tables, proof result, scroll view,
                             settings rows, syntax help and rules dialogs,
-                            tutorial)
+                            and tutorial)
     models/                 UI state and saved data (proposition fields,
                             app settings, the API key, a generic
                             saved-item library with one subclass per
-                            feature, device storage)
+                            feature, and device storage)
     theme/                  Colours and fonts
-    utils/                  Small helpers (text insertion, T/F highlighting,
-                            "last edited" labels, shortening long names)
+    utils/                  Small helpers (background search, text insertion,
+                            T/F highlighting, number and "last edited"
+                            formatting, and shortening long names)
 assets/                     Bundled fonts (with licences) and the app icon
 tool/                       One-off scripts (font metric patch)
-test/                       Unit tests (logic/) and widget tests (ui/,
-                            shared helpers in ui/helpers.dart)
+test/                       Tests of the logic, the Claude calls (with a
+                            stand-in for Claude), and the UI
 ```
 
 ## Running
