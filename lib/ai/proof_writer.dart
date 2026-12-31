@@ -104,16 +104,18 @@ Future<Proof> writeProof(
     final json = jsonDecode(answer) as Map<String, dynamic>;
     steps = Proof.fromJson(json['steps'] as List).steps;
   } catch (_) {
-    throw const ClaudeException("Claude's answer wasn't a readable proof.");
+    throw const UnusableAnswerException(
+      "Claude's answer wasn't a readable proof.",
+    );
   }
   if (steps.isEmpty) {
-    throw const ClaudeException("Claude couldn't find a proof.");
+    throw const UnusableAnswerException("Claude couldn't find a proof.");
   }
   // Anything after the conclusion is not part of its proof.
   final end = steps.indexWhere((step) => step.line == conclusion);
   final proof = Proof([...given, ...steps.take(end + 1)], byClaude: true);
   if (!proofFits(proof, premises, conclusion)) {
-    throw const ClaudeException(
+    throw const UnusableAnswerException(
       "Claude's proof didn't reach the conclusion, or cited lines that "
       "don't exist.",
     );

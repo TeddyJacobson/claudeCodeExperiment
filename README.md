@@ -60,6 +60,9 @@ logic problems. The web build still works but is secondary.
     by Claude because its steps may be wrong. Validity is always checked
     with a truth table. Turning Gen AI features off removes saved proofs
     that Claude wrote (after a warning).
+  - **Compare hMax and Claude** – has both prove the same five arguments
+    and shows how long each took and whether every step of its proof was
+    correct. Claude's times include the trip over the internet.
 - **Syntax help** – the ? button in either editor lists every connective
   and the ways to type it.
 
@@ -105,10 +108,11 @@ lib/
     claude_client.dart      Asks the Claude API a question
     proof_explainer.dart    What Claude is told when explaining a proof
     proof_writer.dart       What Claude is told when writing a proof
+    comparison.dart         Times and scores hMax and Claude
   ui/
     screens/                Full pages (home shell with nav bar, the
                             shared saved list, truth table and argument
-                            editors, settings)
+                            editors, settings, hMax vs Claude)
     widgets/                Reusable pieces (editor frame, proposition
                             field and field list, symbol bar, truth table
                             and ruled tables, scroll view, syntax help and

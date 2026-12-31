@@ -14,6 +14,12 @@ class ClaudeException implements Exception {
   String toString() => message;
 }
 
+/// Claude did answer, but not with anything usable (as opposed to not being
+/// reached at all).
+class UnusableAnswerException extends ClaudeException {
+  const UnusableAnswerException(super.message);
+}
+
 /// Asks Claude one question at a time over the Claude API, billed to the
 /// owner of [_apiKey]. There is no official Dart SDK, so this is plain HTTP.
 class ClaudeClient {
@@ -103,9 +109,9 @@ class ClaudeClient {
   static String _answerIn(Map<String, dynamic> body) {
     switch (body['stop_reason']) {
       case 'refusal':
-        throw const ClaudeException('Claude declined to answer this.');
+        throw const UnusableAnswerException('Claude declined to answer this.');
       case 'max_tokens':
-        throw const ClaudeException("Claude's answer was cut off.");
+        throw const UnusableAnswerException("Claude's answer was cut off.");
     }
     // Other blocks (such as thinking) may come before the text.
     final text = [
@@ -113,7 +119,7 @@ class ClaudeClient {
         if (block case {'type': 'text', 'text': final String text}) text,
     ].join().trim();
     if (text.isEmpty) {
-      throw const ClaudeException('Claude sent back an empty answer.');
+      throw const UnusableAnswerException('Claude sent back an empty answer.');
     }
     return text;
   }

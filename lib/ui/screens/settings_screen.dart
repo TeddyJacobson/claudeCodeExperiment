@@ -9,6 +9,7 @@ import '../models/table_library.dart';
 import '../theme/truth_colors.dart';
 import '../widgets/api_key_tile.dart';
 import '../widgets/scrollbar_view.dart';
+import 'comparison_screen.dart';
 
 /// App-wide choices: theme (light, dark, or the phone's default) and how
 /// truth values are shown (T/F or 1/0), the opt-in Gen AI features, and
@@ -96,6 +97,23 @@ class SettingsScreen extends StatelessWidget {
                 onChanged: hasApiKey
                     ? (claude) => settings.claudeProofs = claude
                     : null,
+              ),
+              ListTile(
+                enabled: hasApiKey,
+                leading: const Icon(Icons.speed_outlined),
+                title: const Text('Compare hMax and Claude'),
+                subtitle: Text(
+                  hasApiKey
+                      ? 'Test their speed and accuracy'
+                      : 'Add an API key first',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => const ComparisonScreen(),
+                  ),
+                ),
               ),
             ],
             const Divider(),
