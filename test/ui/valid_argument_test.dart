@@ -348,6 +348,7 @@ void main() {
         premises: const ['p', 'p -> q'],
         conclusion: 'q',
         proof: proof,
+        explanation: 'Because.',
         lastEdited: DateTime(2026, 12),
       ),
     );
@@ -356,6 +357,7 @@ void main() {
     expect(reloaded.premises, ['p', 'p -> q']);
     expect(reloaded.conclusion, 'q');
     expect('${reloaded.proof}', '$proof');
+    expect(reloaded.explanation, 'Because.');
     expect(reloaded.lastEdited, DateTime(2026, 12));
   });
 

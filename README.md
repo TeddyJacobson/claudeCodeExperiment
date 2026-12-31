@@ -21,8 +21,9 @@ logic problems. The web build still works but is secondary.
   swipe-to-delete and editor frame (name, back arrow, Save, unsaved-changes
   check) as the Truth Table tab. Enter any number of premises and
   one conclusion, in fields that work like the truth table's (symbol
-  buttons, live parse errors). Saving keeps them, and the proof if one
-  was generated, so it is there when the argument is reopened.
+  buttons, live parse errors). Saving keeps them, along with the
+  proof (and Claude's explanation of it) if there is one, for when the
+  argument is reopened.
   **Generate proof** checks the argument with a truth table: an invalid
   argument gets a counterexample (truth values that make every premise
   true and the conclusion false); a valid one gets a step-by-step proof
@@ -46,7 +47,7 @@ logic problems. The web build still works but is secondary.
   Settings also has **Delete all truth tables** and **Delete all
   arguments**, which warn that the data will be permanently lost before
   deleting anything.
-- **AI features** *(in progress)* – off by default. Turning them on in
+- **Gen AI features** *(in progress)* – off by default. Turning them on in
   Settings adds a place to enter your own Claude API key (from the
   [Claude Console](https://platform.claude.com)), and these options:
   - **Explain proofs** – adds an **Explain proof** button under each

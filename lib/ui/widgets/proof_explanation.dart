@@ -8,22 +8,27 @@ import '../models/api_key_store.dart';
 import '../models/app_settings.dart';
 import '../models/notifier_scope.dart';
 
-/// An "Explain proof" button that asks Claude to explain [proof], then
-/// shows the answer. Takes no space unless the user has turned AI
-/// explanations on and entered an API key.
+/// Shows Claude's [explanation] of [proof] or, before there is one, an
+/// "Explain proof" button that asks for it and reports it to [onExplained].
+/// Takes no space unless the user has turned explanations on. Asking also
+/// needs an API key; reading an explanation they already have does not.
 ///
 /// Claude is asked only on a tap, never on its own, since each explanation
-/// costs the user a little. Give each proof its own [key] so an explanation
-/// never outlives its proof.
+/// costs the user a little. Give each proof its own [key] so an answer
+/// that arrives late is never taken for another proof's.
 class ProofExplanation extends StatefulWidget {
   const ProofExplanation({
     super.key,
     required this.proof,
     required this.conclusion,
+    required this.explanation,
+    required this.onExplained,
   });
 
   final Proof proof;
   final Expression conclusion;
+  final String? explanation;
+  final ValueChanged<String> onExplained;
 
   @override
   State<ProofExplanation> createState() => _ProofExplanationState();
@@ -32,7 +37,6 @@ class ProofExplanation extends StatefulWidget {
 class _ProofExplanationState extends State<ProofExplanation> {
   /// The question being answered; null when none is.
   ClaudeClient? _asking;
-  String? _explanation;
   String? _error;
 
   @override
@@ -58,15 +62,17 @@ class _ProofExplanationState extends State<ProofExplanation> {
     if (!mounted) return;
     setState(() {
       _asking = null;
-      _explanation = explanation;
       _error = error;
     });
+    if (explanation != null) widget.onExplained(explanation);
   }
 
   @override
   Widget build(BuildContext context) {
     final apiKey = NotifierScope.of<ApiKeyStore>(context).key;
-    if (!AppSettings.of(context).showExplanations || apiKey == null) {
+    final explanation = widget.explanation;
+    if (!AppSettings.of(context).showExplanations ||
+        (explanation == null && apiKey == null)) {
       return const SizedBox.shrink();
     }
     final theme = Theme.of(context);
@@ -75,7 +81,7 @@ class _ProofExplanationState extends State<ProofExplanation> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (_explanation case final explanation?) ...[
+          if (explanation != null) ...[
             Text('Explanation', style: theme.textTheme.titleMedium),
             const SizedBox(height: 8),
             SelectableText(explanation),
@@ -96,7 +102,7 @@ class _ProofExplanationState extends State<ProofExplanation> {
                 ),
               ),
             OutlinedButton.icon(
-              onPressed: _asking == null ? () => _explain(apiKey) : null,
+              onPressed: _asking == null ? () => _explain(apiKey!) : null,
               icon: _asking == null
                   ? const Icon(Icons.auto_awesome_outlined)
                   : const SizedBox.square(

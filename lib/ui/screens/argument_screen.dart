@@ -41,7 +41,12 @@ class ArgumentScreen extends StatefulWidget {
 
 /// What a save stores besides the name, used to tell whether there are
 /// unsaved changes.
-typedef _Content = ({List<String> premises, String conclusion, Proof? proof});
+typedef _Content = ({
+  List<String> premises,
+  String conclusion,
+  Proof? proof,
+  String? explanation,
+});
 
 class _ArgumentScreenState extends State<ArgumentScreen> {
   /// Same id as the opened argument, or a new one; saving again updates it.
@@ -63,6 +68,9 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
   /// The proof found for a valid argument; null if the search gave up.
   Proof? _proof;
 
+  /// Claude's explanation of [_proof], once the user has asked for it.
+  String? _explanation;
+
   @override
   void initState() {
     super.initState();
@@ -75,7 +83,7 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
     // typed and the symbol buttons can type into it.
     _conclusion = PropositionInput(argument?.conclusion ?? '');
     _premises.track(_conclusion);
-    _showSavedProof(argument?.proof);
+    _showSavedProof(argument);
     _savedContent = _content;
   }
 
@@ -86,13 +94,15 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
     super.dispose();
   }
 
-  /// Shows the proof saved with the argument, unless it does not prove it
-  /// (e.g. damaged storage).
-  void _showSavedProof(Proof? proof) {
+  /// Shows the proof saved with [argument] and its explanation, unless the
+  /// proof does not prove it (e.g. damaged storage).
+  void _showSavedProof(SavedArgument? argument) {
+    final proof = argument?.proof;
     final conclusion = _conclusion.expression;
     if (proof == null || conclusion == null) return;
     if (!checkProof(proof, _premises.expressions, conclusion)) return;
     _proof = proof;
+    _explanation = argument?.explanation;
     _verdict = const Valid();
   }
 
@@ -100,6 +110,7 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
     _verdict = null;
     _verdictError = null;
     _proof = null;
+    _explanation = null;
   });
 
   /// Ready to check: a conclusion that parses, and no premise with an
@@ -116,7 +127,7 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
         _verdict = checkValidity(premises, conclusion);
         _verdictError = null;
         // Only a valid argument has a proof to look for.
-        _proof = _verdict is Valid ? findProof(premises, conclusion) : null;
+        _setProof(_verdict is Valid ? findProof(premises, conclusion) : null);
       } on ArgumentError catch (e) {
         _verdict = null;
         _verdictError = e.message.toString();
@@ -124,19 +135,38 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
     });
   }
 
+  /// Makes [found] the current proof. If it is the same as the one showing or
+  /// the one last saved, that one's explanation (which cost the user money)
+  /// is kept.
+  void _setProof(Proof? found) {
+    for (final known in [_content, _savedContent]) {
+      if (known.explanation != null && '${known.proof}' == '$found') {
+        _proof = known.proof;
+        _explanation = known.explanation;
+        return;
+      }
+    }
+    _proof = found;
+    _explanation = null;
+  }
+
   _Content get _content => (
     premises: _premises.texts,
     conclusion: _conclusion.controller.text,
     proof: _proof,
+    explanation: _explanation,
   );
 
   bool _hasUnsavedContent() {
     final now = _content;
     return now.conclusion != _savedContent.conclusion ||
         !listEquals(now.premises, _savedContent.premises) ||
-        // A new proof is worth keeping; generating the same one again, or
-        // losing it to an edit that was undone, is not a change.
-        (now.proof != null && '${now.proof}' != '${_savedContent.proof}');
+        // A new proof or explanation is worth keeping; generating the same
+        // proof again, or losing it to an edit that was undone, is not a
+        // change.
+        (now.proof != null && '${now.proof}' != '${_savedContent.proof}') ||
+        (now.explanation != null &&
+            now.explanation != _savedContent.explanation);
   }
 
   /// Saves the argument under [name] and timestamps it.
@@ -149,6 +179,7 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
         premises: content.premises,
         conclusion: content.conclusion,
         proof: content.proof,
+        explanation: content.explanation,
         lastEdited: DateTime.now(),
       ),
     );
@@ -234,6 +265,8 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
                 child: _VerdictCard(
                   verdict: verdict,
                   proof: _proof,
+                  explanation: _explanation,
+                  onExplained: (text) => setState(() => _explanation = text),
                   conclusion: _conclusion.expression!,
                   useBinary: useBinary,
                 ),
@@ -251,6 +284,8 @@ class _VerdictCard extends StatelessWidget {
   const _VerdictCard({
     required this.verdict,
     required this.proof,
+    required this.explanation,
+    required this.onExplained,
     required this.conclusion,
     required this.useBinary,
   });
@@ -259,6 +294,11 @@ class _VerdictCard extends StatelessWidget {
 
   /// The proof of a valid argument, if one was found.
   final Proof? proof;
+
+  /// Claude's explanation of [proof], if there is one yet, and what to do
+  /// with a new one.
+  final String? explanation;
+  final ValueChanged<String> onExplained;
 
   /// What the argument set out to prove.
   final Expression conclusion;
@@ -327,6 +367,8 @@ class _VerdictCard extends StatelessWidget {
                 key: ObjectKey(proof),
                 proof: proof,
                 conclusion: conclusion,
+                explanation: explanation,
+                onExplained: onExplained,
               ),
             ],
           ],

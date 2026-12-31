@@ -11,6 +11,7 @@ class SavedArgument extends SavedItem {
     this.premises = const [],
     this.conclusion = '',
     this.proof,
+    this.explanation,
   });
 
   /// The text of each premise field, in order.
@@ -22,12 +23,16 @@ class SavedArgument extends SavedItem {
   /// The proof showing when it was saved, or null if none was.
   final Proof? proof;
 
+  /// Claude's explanation of [proof], or null if there was none.
+  final String? explanation;
+
   @override
   Map<String, Object> toJson() => {
     ...baseJson,
     'premises': premises,
     'conclusion': conclusion,
     'proof': ?proof?.toJson(),
+    'explanation': ?explanation,
   };
 
   /// Reads one entry written by [toJson]; throws [FormatException] (or a
@@ -40,6 +45,10 @@ class SavedArgument extends SavedItem {
     premises: [for (final p in json['premises'] as List? ?? []) p as String],
     conclusion: json['conclusion'] as String? ?? '',
     proof: _readProof(json['proof']),
+    explanation: switch (json['explanation']) {
+      final String text => text,
+      _ => null,
+    },
   );
 
   /// The stored proof, or null if there is none or it can't be read: it can
