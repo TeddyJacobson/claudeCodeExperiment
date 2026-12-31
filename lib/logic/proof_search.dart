@@ -3,7 +3,7 @@
 ///
 /// This is planning with the hMax heuristic. Each formula is a fact, each
 /// rule applied to particular lines is an action, the premises are the
-/// start state and the conclusion is the goal. A formula's hMax cost is the
+/// start state, and the conclusion is the goal. A formula's hMax cost is the
 /// fewest rule applications stacked on top of each other needed to reach
 /// it (1 + the largest cost of the lines it uses; premises cost 0).
 ///
@@ -22,7 +22,7 @@
 ///
 /// Without limits there would be endless new formulas (p, p ∨ q,
 /// (p ∨ q) ∨ q...), so the search only keeps formulas no bigger than
-/// twice the largest premise or conclusion, lets Addition and Conjunction
+/// about twice the largest premise or conclusion, lets Addition and Conjunction
 /// build only pieces of the argument (or formulas a replacement or two
 /// away from one), and gives up after its limit.
 library;
@@ -83,29 +83,41 @@ class _Route {
 
 class _ProofSearch {
   _ProofSearch(this.premises, this.conclusion, this.limit) {
-    var largest = 0;
-    for (final formula in [...premises, conclusion]) {
-      if (formula.size > largest) largest = formula.size;
-    }
-    _sizeLimit = 2 * largest + 1;
-    // ⊕ and ↔ are short but what they stand for is not, and a proof needs
-    // room to write one out at a time.
-    for (final formula in [...premises, conclusion]) {
-      final size = formula.size + _writingOutAdds(formula);
-      if (size > _sizeLimit) _sizeLimit = size;
-    }
+    final argument = [...premises, conclusion];
+    _sizeLimit = [
+      for (final formula in argument) ...[
+        2 * formula.size + 1,
+        // ⊕ and ↔ are short but what they stand for is not, and a proof needs
+        // room to write one out at a time.
+        formula.size + _writingOutAdds(formula),
+      ],
+    ].reduce(max);
 
-    final parts = <Expression>{};
-    for (final formula in [...premises, conclusion]) {
-      parts.addAll(formula.parts);
+    final parts = {for (final formula in argument) ...formula.parts};
+    _addWrittenOut(parts);
+    _targets.addAll(parts);
+    _addVariants(parts);
+    _searchBackward();
+    _targets.addAll(_routes.keys);
+    // Any part ∨ the conclusion, for Addition: from contradictory premises
+    // p and ¬p, a proof goes p ∨ C, then C by disjunctive syllogism.
+    for (final part in parts) {
+      _targets.add(Binary(BinaryOperator.or, part, conclusion));
     }
-    // p ⊕ q and p ↔ q are each other's negation, so a proof about either may
-    // need to build both: p ⊕ q from (p ∨ q) ∧ ¬(p ∧ q), and p ↔ q from both
-    // sides being true, p ∧ q, or both false, ¬p ∧ ¬q.
+  }
+
+  /// Adds to [parts] what each p ⊕ q and p ↔ q in it can be written out as.
+  ///
+  /// The two are each other's negation, so a proof about either may need to
+  /// build both: p ⊕ q from (p ∨ q) ∧ ¬(p ∧ q), and p ↔ q from both sides
+  /// being true, p ∧ q, or both false, ¬p ∧ ¬q.
+  static void _addWrittenOut(Set<Expression> parts) {
     for (final part in parts.toList()) {
-      if (part case Binary(:final operator, :final left, :final right)
-          when operator == BinaryOperator.xor ||
-              operator == BinaryOperator.iff) {
+      if (part case Binary(
+        operator: BinaryOperator.xor || BinaryOperator.iff,
+        :final left,
+        :final right,
+      )) {
         final both = Binary(BinaryOperator.and, left, right);
         parts.addAll([
           Binary(BinaryOperator.xor, left, right),
@@ -116,15 +128,6 @@ class _ProofSearch {
           Binary(BinaryOperator.and, Not(left), Not(right)),
         ]);
       }
-    }
-    _targets.addAll(parts);
-    _addVariants(parts);
-    _searchBackward();
-    _targets.addAll(_routes.keys);
-    // Any part ∨ the conclusion, for Addition: from contradictory premises
-    // p and ¬p, a proof goes p ∨ C, then C by disjunctive syllogism.
-    for (final part in parts) {
-      _targets.add(Binary(BinaryOperator.or, part, conclusion));
     }
   }
 
@@ -172,7 +175,8 @@ class _ProofSearch {
   /// What Addition and Conjunction may build (see the constructor).
   final _targets = <Expression>{};
 
-  late int _sizeLimit;
+  /// The largest formula the search keeps (see the library comment).
+  late final int _sizeLimit;
 
   /// The backward half of the search: formulas that a few one-line steps turn
   /// into the conclusion, with the shortest way to do it. Reaching any of them

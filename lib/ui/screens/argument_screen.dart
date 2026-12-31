@@ -27,7 +27,7 @@ import '../widgets/verdict_card.dart';
 /// The Direct Proof Solver editor: the user enters premises and a
 /// conclusion, in fields that work like the truth table's propositions.
 ///
-/// The name, Save button and unsaved-changes check come from
+/// The name, Save button, and unsaved-changes check come from
 /// [EditorScaffold]. "Generate proof" first checks validity with a truth
 /// table: an invalid argument gets a counterexample, a valid one a
 /// step-by-step proof, found by the hMax search (`logic/proof_search.dart`)
@@ -210,21 +210,17 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
     });
   }
 
+  /// Makes [verdict] and [proof] the current result. If the proof is the same
+  /// as the one showing or the one last saved, that one's explanation (which
+  /// cost the user money) is kept.
   void _showResult(Validity verdict, Proof? proof) {
-    _verdict = verdict;
-    _verdictError = null;
-    _setProof(proof);
-  }
-
-  /// Makes [found] the current proof. If it is the same as the one showing or
-  /// the one last saved, that one's explanation (which cost the user money)
-  /// is kept.
-  void _setProof(Proof? found) {
     String? explanation;
     for (final known in [_content, _savedContent]) {
-      if (_sameProof(known.proof, found)) explanation ??= known.explanation;
+      if (_sameProof(known.proof, proof)) explanation ??= known.explanation;
     }
-    _proof = found;
+    _verdict = verdict;
+    _verdictError = null;
+    _proof = proof;
     _explanation = explanation;
   }
 
@@ -284,7 +280,7 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
             intro:
                 'Enter what you know as premises, one per field, and what '
                 'you want to show in the Conclusion field. Variables are '
-                'names like p, q, r or p1. Use "Add premise" (or press Enter '
+                'names like p, q, r, or p1. Use "Add premise" (or press Enter '
                 'in a premise) to add another premise.',
           ),
         ),

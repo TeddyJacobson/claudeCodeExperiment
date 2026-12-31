@@ -19,11 +19,12 @@ import '../widgets/truth_table_view.dart';
 /// The editor: the user enters propositions and sees their truth table,
 /// names it, and saves it to the [TableLibrary].
 ///
-/// Each proposition lives in its own field ([PropositionFieldList]). The table is rebuilt
-/// live on every keystroke from every proposition that currently parses;
-/// invalid ones show their error under their own field and are left out.
+/// Each proposition lives in its own field ([PropositionFieldList]). The
+/// table is rebuilt live on every keystroke from every proposition that
+/// currently parses; invalid ones show their error under their own field and
+/// are left out.
 ///
-/// The name, Save button and unsaved-changes check come from
+/// The name, Save button, and unsaved-changes check come from
 /// [EditorScaffold].
 class TruthTableScreen extends StatefulWidget {
   /// Opens [table] for editing, or a blank new table if it is null.
@@ -49,7 +50,7 @@ class _TruthTableScreenState extends State<TruthTableScreen> {
   late _Content _savedContent;
 
   /// Show a column for every intermediate sub-expression.
-  bool _showSteps = true;
+  late bool _showSteps;
 
   TruthTable? _table;
 
@@ -132,7 +133,7 @@ class _TruthTableScreenState extends State<TruthTableScreen> {
           onPressed: () => showSyntaxHelp(
             context,
             intro:
-                'Variables are names like p, q, r or p1. '
+                'Variables are names like p, q, r, or p1. '
                 'Use "Add proposition" (or press Enter) to compare several '
                 'propositions in one table.',
           ),
