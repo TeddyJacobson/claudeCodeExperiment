@@ -117,6 +117,14 @@ class _EditorScaffoldState extends State<EditorScaffold> {
           scrolledUnderElevation: 0,
           leading: BackButton(onPressed: _leave),
           centerTitle: true,
+          // The usual gaps around the name would cut off even "Untitled" on
+          // a narrow phone or with a large font size.
+          titleSpacing:
+              MediaQuery.widthOf(context) /
+                      MediaQuery.textScalerOf(context).scale(1) <
+                  360
+              ? 0
+              : null,
           title: TextField(
             controller: _nameController,
             textAlign: TextAlign.center,

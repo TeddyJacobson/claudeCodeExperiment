@@ -21,6 +21,18 @@ abstract final class AppTheme {
 
   static ThemeData dark() => _build(Brightness.dark);
 
+  /// The current theme with narrower side margins around dialogs on narrow
+  /// phones, so their buttons still fit on one row. Phones at least 384 wide
+  /// keep Material's usual margins of 40.
+  static ThemeData fitDialogs(BuildContext context) {
+    final margin = ((MediaQuery.widthOf(context) - 304) / 2).clamp(16.0, 40.0);
+    return Theme.of(context).copyWith(
+      dialogTheme: DialogThemeData(
+        insetPadding: EdgeInsets.symmetric(horizontal: margin, vertical: 24),
+      ),
+    );
+  }
+
   static ThemeData _build(Brightness brightness) {
     final scheme = ColorScheme.fromSeed(
       seedColor: Colors.grey,

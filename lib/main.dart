@@ -85,6 +85,8 @@ class _DiscreteMathAppState extends State<DiscreteMathApp> {
                 theme: AppTheme.light(),
                 darkTheme: AppTheme.dark(),
                 themeMode: _settings.themeMode,
+                builder: (context, child) =>
+                    Theme(data: AppTheme.fitDialogs(context), child: child!),
                 home: const HomeShell(),
               ),
             ),

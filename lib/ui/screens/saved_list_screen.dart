@@ -39,7 +39,10 @@ class SavedListScreen<T extends SavedItem, L extends SavedLibrary<T>>
     final items = NotifierScope.of<L>(context).items;
 
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: AppBar(
+        // Shrinks rather than cutting the title off.
+        title: FittedBox(fit: BoxFit.scaleDown, child: Text(title)),
+      ),
       // Scrollbar stays visible once the list is longer than the screen.
       body: ScrollbarView.builder(
         padding: const EdgeInsets.all(16),
@@ -105,6 +108,16 @@ class _SavedItemTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final lastEdited = Text(
+      'Last edited ${formatLastEdited(item.lastEdited)}',
+      style: Theme.of(context).textTheme.bodySmall,
+    );
+    // On a narrow phone or with a large font size, the date goes under the
+    // name instead of squeezing it.
+    final narrow =
+        MediaQuery.widthOf(context) /
+            MediaQuery.textScalerOf(context).scale(1) <
+        300;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Dismissible(
@@ -130,10 +143,8 @@ class _SavedItemTile extends StatelessWidget {
             ),
             // Long names wrap (the row grows) up to a length cap.
             title: Text(shortenName(item.name)),
-            trailing: Text(
-              'Last edited ${formatLastEdited(item.lastEdited)}',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
+            subtitle: narrow ? lastEdited : null,
+            trailing: narrow ? null : lastEdited,
             onTap: onOpen,
           ),
         ),
