@@ -1,16 +1,19 @@
 import 'package:flutter/material.dart';
 
+import '../models/app_settings.dart';
 import '../models/argument_library.dart';
 import '../models/saved_argument.dart';
 import '../models/saved_table.dart';
 import '../models/table_library.dart';
+import '../widgets/tutorial_popup.dart';
 import 'argument_screen.dart';
 import 'saved_list_screen.dart';
 import 'settings_screen.dart';
 import 'truth_table_screen.dart';
 
 /// The app's top-level layout: the current page plus a bottom navigation
-/// bar (Truth Table, Direct Proof, Settings).
+/// bar (Truth Table, Direct Proof, Settings). The first time the app opens,
+/// a tutorial goes through the tabs.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
 
@@ -21,45 +24,75 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _page = 0;
 
+  void _endTutorial() {
+    AppSettings.read(context).markTutorialSeen();
+    setState(() => _page = 0);
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      // IndexedStack keeps each tab alive (e.g. the list's scroll position)
-      // while the other one is shown.
-      body: IndexedStack(
-        index: _page,
-        children: [
-          SavedListScreen<SavedTable, TableLibrary>(
-            title: 'Truth Table Generator',
-            editorBuilder: (table) => TruthTableScreen(table: table),
+    // Each step of the tutorial shows the tab it is about.
+    final inTutorial = !AppSettings.of(context).tutorialSeen;
+    // IndexedStack keeps each tab alive (e.g. the list's scroll position)
+    // while the other one is shown.
+    final pages = IndexedStack(
+      index: _page,
+      children: [
+        SavedListScreen<SavedTable, TableLibrary>(
+          title: 'Truth Table Generator',
+          editorBuilder: (table) => TruthTableScreen(table: table),
+        ),
+        SavedListScreen<SavedArgument, ArgumentLibrary>(
+          title: 'Direct Proof Solver',
+          editorBuilder: (argument) => ArgumentScreen(argument: argument),
+        ),
+        const SettingsScreen(),
+      ],
+    );
+    return PopScope(
+      // The phone's back button goes back a step.
+      canPop: !inTutorial || _page == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) setState(() => _page--);
+      },
+      child: Scaffold(
+        body: Stack(
+          children: [
+            ExcludeFocus(excluding: inTutorial, child: pages),
+            if (inTutorial)
+              TutorialPopup(
+                step: _page,
+                onNext: () => _page + 1 < TutorialPopup.stepCount
+                    ? setState(() => _page++)
+                    : _endTutorial(),
+                onSkip: _endTutorial,
+              ),
+          ],
+        ),
+        bottomNavigationBar: IgnorePointer(
+          ignoring: inTutorial,
+          child: NavigationBar(
+            selectedIndex: _page,
+            onDestinationSelected: (index) => setState(() => _page = index),
+            destinations: const [
+              NavigationDestination(
+                icon: Icon(Icons.table_chart_outlined),
+                selectedIcon: Icon(Icons.table_chart),
+                label: 'Truth Table',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.fact_check_outlined),
+                selectedIcon: Icon(Icons.fact_check),
+                label: 'Direct Proof',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.settings_outlined),
+                selectedIcon: Icon(Icons.settings),
+                label: 'Settings',
+              ),
+            ],
           ),
-          SavedListScreen<SavedArgument, ArgumentLibrary>(
-            title: 'Direct Proof Solver',
-            editorBuilder: (argument) => ArgumentScreen(argument: argument),
-          ),
-          const SettingsScreen(),
-        ],
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _page,
-        onDestinationSelected: (index) => setState(() => _page = index),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.table_chart_outlined),
-            selectedIcon: Icon(Icons.table_chart),
-            label: 'Truth Table',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.fact_check_outlined),
-            selectedIcon: Icon(Icons.fact_check),
-            label: 'Direct Proof',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.settings_outlined),
-            selectedIcon: Icon(Icons.settings),
-            label: 'Settings',
-          ),
-        ],
+        ),
       ),
     );
   }

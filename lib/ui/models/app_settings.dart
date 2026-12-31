@@ -18,6 +18,7 @@ class AppSettings extends ChangeNotifier {
     this._explainProofs = false,
     this._claudeProofs = false,
     this._searchLimit = defaultSearchLimit,
+    this._tutorialSeen = true,
   });
 
   /// The app's settings (provided by a [NotifierScope] at the root).
@@ -36,6 +37,7 @@ class AppSettings extends ChangeNotifier {
   static const _explainKey = 'ai_explain_proofs';
   static const _claudeProofsKey = 'ai_claude_proofs';
   static const _searchLimitKey = 'search_formulas';
+  static const _tutorialKey = 'tutorial_seen';
 
   /// The choices for [searchLimit].
   static const searchLimitOptions = [
@@ -69,6 +71,7 @@ class AppSettings extends ChangeNotifier {
       searchLimit: searchLimitOptions.contains(searchLimit)
           ? searchLimit!
           : defaultSearchLimit,
+      tutorialSeen: prefs.getBool(_tutorialKey) ?? false,
     ).._prefs = prefs;
   }
 
@@ -78,6 +81,7 @@ class AppSettings extends ChangeNotifier {
   bool _explainProofs;
   bool _claudeProofs;
   int _searchLimit;
+  bool _tutorialSeen;
 
   /// Light, dark, or follow the phone (until the user picks one).
   ThemeMode get themeMode => _themeMode;
@@ -143,5 +147,15 @@ class AppSettings extends ChangeNotifier {
     _searchLimit = value;
     notifyListeners();
     _prefs?.setInt(_searchLimitKey, value);
+  }
+
+  /// Whether the user has finished or skipped the tutorial. It is only shown
+  /// if that can be saved, or it would come back at every launch.
+  bool get tutorialSeen => _tutorialSeen;
+  void markTutorialSeen() {
+    if (_tutorialSeen) return;
+    _tutorialSeen = true;
+    notifyListeners();
+    _prefs?.setBool(_tutorialKey, true);
   }
 }

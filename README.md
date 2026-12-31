@@ -41,6 +41,8 @@ logic problems. The web build still works but is secondary.
   tables.
 - **Bottom navigation bar** – Truth Table, Direct Proof and Settings
   tabs.
+- **Tutorial** – the first time the app opens, three popups point at the
+  tabs in turn, saying what each is for and what its limits are.
 - **Settings** – theme (Light, Dark, or System to follow the phone) and
   whether truth values show as T/F or 1/0. The 1/0 choice applies to the
   table values, column headers, summary chips and the True/False symbol
@@ -50,7 +52,7 @@ logic problems. The web build still works but is secondary.
   Settings also has **Delete all truth tables** and **Delete all
   arguments**, which warn that the data will be permanently lost before
   deleting anything.
-- **Gen AI features** *(in progress)* – off by default. Turning them on in
+- **Gen AI features** – off by default. Turning them on in
   Settings adds a place to enter your own Claude API key (from the
   [Claude Console](https://platform.claude.com)), and these options:
   - **Explain proofs** – adds an **Explain proof** button under each
@@ -121,7 +123,8 @@ lib/
     widgets/                Reusable pieces (editor frame, proposition
                             field and field list, symbol bar, truth table
                             and ruled tables, proof result, scroll view,
-                            settings rows, syntax help and rules dialogs)
+                            settings rows, syntax help and rules dialogs,
+                            tutorial)
     models/                 UI state and saved data (proposition fields,
                             app settings, the API key, a generic
                             saved-item library with one subclass per
