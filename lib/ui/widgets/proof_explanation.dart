@@ -7,7 +7,8 @@ import '../../logic/proof.dart';
 import '../models/api_key_store.dart';
 import '../models/app_settings.dart';
 import '../models/notifier_scope.dart';
-import 'claude_widgets.dart';
+import 'claude_note.dart';
+import 'run_button.dart';
 
 /// Shows Claude's [explanation] of [proof] or, before there is one, an
 /// "Explain proof" button that asks for it and reports it to [onExplained].

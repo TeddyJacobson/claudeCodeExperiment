@@ -105,7 +105,8 @@ lib/
     truth_table.dart        Builds and classifies truth tables
     validity.dart           Valid / invalid (with counterexample) check
     rules.dart              Rules of inference and replacement
-    proof_search.dart       Proof search (hMax) and proof checker
+    proof.dart              A proof, and the checker that judges one
+    proof_search.dart       Finds proofs (hMax)
   ai/
     claude_client.dart      Asks the Claude API a question
     proof_explainer.dart    What Claude is told when explaining a proof
@@ -117,8 +118,8 @@ lib/
                             editors, settings, hMax vs Claude)
     widgets/                Reusable pieces (editor frame, proposition
                             field and field list, symbol bar, truth table
-                            and ruled tables, scroll view, syntax help and
-                            rules dialogs)
+                            and ruled tables, proof result, scroll view,
+                            settings rows, syntax help and rules dialogs)
     models/                 UI state and saved data (proposition fields,
                             app settings, the API key, a generic
                             saved-item library with one subclass per

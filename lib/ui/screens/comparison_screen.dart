@@ -6,8 +6,8 @@ import '../models/api_key_store.dart';
 import '../models/notifier_scope.dart';
 import '../theme/truth_colors.dart';
 import '../utils/format_count.dart';
-import '../widgets/claude_widgets.dart';
 import '../widgets/ruled_table.dart';
+import '../widgets/run_button.dart';
 import '../widgets/scrollbar_view.dart';
 
 /// Has hMax and Claude prove the same arguments, one at a time, and shows
@@ -92,21 +92,14 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
               'and can take a minute or more.',
             ),
             const SizedBox(height: 16),
-            FilledButton.icon(
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(52),
-              ),
-              onPressed: _asking == null ? _run : null,
-              icon: _asking == null
-                  ? const Icon(Icons.play_arrow)
-                  : const BusyIcon(),
-              label: Text(
-                _asking != null
-                    ? 'Asking Claude (${_claude.length + 1} of $count)...'
-                    : _hMax.isEmpty
-                    ? 'Start comparison'
-                    : 'Run again',
-              ),
+            RunButton(
+              label: _asking != null
+                  ? 'Asking Claude (${_claude.length + 1} of $count)...'
+                  : _hMax.isEmpty
+                  ? 'Start comparison'
+                  : 'Run again',
+              busy: _asking != null,
+              onPressed: _run,
             ),
             if (_error case final error?)
               Padding(

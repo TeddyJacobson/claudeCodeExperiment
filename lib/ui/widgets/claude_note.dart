@@ -1,16 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// A button icon showing that something is being worked on.
-class BusyIcon extends StatelessWidget {
-  const BusyIcon({super.key});
-
-  @override
-  Widget build(BuildContext context) => const SizedBox.square(
-    dimension: 18,
-    child: CircularProgressIndicator(strokeWidth: 2),
-  );
-}
-
 /// The small print under anything Claude made: "[made] by Claude, which can
 /// make mistakes."
 class ClaudeNote extends StatelessWidget {
