@@ -8,6 +8,7 @@ import '../models/saved_library.dart';
 import '../models/table_library.dart';
 import '../theme/truth_colors.dart';
 import '../widgets/api_key_tile.dart';
+import '../widgets/scrollbar_view.dart';
 
 /// App-wide choices: theme (light, dark, or the phone's default) and how
 /// truth values are shown (T/F or 1/0), the opt-in AI features, and
@@ -34,71 +35,76 @@ class SettingsScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
-      body: ListView(
+      // The scrollbar shows only when the settings don't all fit.
+      body: ScrollbarView(
         padding: const EdgeInsets.symmetric(vertical: 8),
-        children: [
-          _ChoiceSetting<ThemeMode>(
-            icon: Icons.brightness_6_outlined,
-            title: 'Theme',
-            options: const [
-              (ThemeMode.light, Text('Light')),
-              (ThemeMode.dark, Text('Dark')),
-              // Default follows the phone's own light/dark setting.
-              (ThemeMode.system, Text('Default')),
-            ],
-            selected: settings.themeMode,
-            onChanged: (mode) => settings.themeMode = mode,
-          ),
-          _ChoiceSetting<bool>(
-            icon: Icons.looks_one_outlined,
-            title: 'Truth values',
-            options: [
-              (false, valuesLabel('T', 'F')),
-              (true, valuesLabel('1', '0')),
-            ],
-            selected: settings.useBinary,
-            onChanged: (binary) => settings.useBinary = binary,
-          ),
-          const Divider(),
-          SwitchListTile(
-            secondary: const Icon(Icons.auto_awesome_outlined),
-            title: const Text('AI features'),
-            subtitle: const Text('Use Claude with your own API key'),
-            value: settings.aiEnabled,
-            onChanged: (on) => settings.aiEnabled = on,
-          ),
-          // Everything else about AI stays out of the way until it is on.
-          if (settings.aiEnabled) ...[
-            const ApiKeyTile(),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _ChoiceSetting<ThemeMode>(
+              icon: Icons.brightness_6_outlined,
+              title: 'Theme',
+              options: const [
+                (ThemeMode.light, Text('Light')),
+                (ThemeMode.dark, Text('Dark')),
+                // Default follows the phone's own light/dark setting.
+                (ThemeMode.system, Text('Default')),
+              ],
+              selected: settings.themeMode,
+              onChanged: (mode) => settings.themeMode = mode,
+            ),
+            _ChoiceSetting<bool>(
+              icon: Icons.looks_one_outlined,
+              title: 'Truth values',
+              options: [
+                (false, valuesLabel('T', 'F')),
+                (true, valuesLabel('1', '0')),
+              ],
+              selected: settings.useBinary,
+              onChanged: (binary) => settings.useBinary = binary,
+            ),
+            const Divider(),
             SwitchListTile(
-              secondary: const Icon(Icons.school_outlined),
-              title: const Text('Explain proofs'),
-              subtitle: Text(
-                hasApiKey
-                    ? 'Adds a button that sends a proof to Claude to explain. '
-                          'Uses your API credits'
-                    : 'Add an API key first',
-              ),
-              value: settings.explainProofs && hasApiKey,
-              onChanged: hasApiKey ? (on) => settings.explainProofs = on : null,
+              secondary: const Icon(Icons.auto_awesome_outlined),
+              title: const Text('AI features'),
+              subtitle: const Text('Use Claude with your own API key'),
+              value: settings.aiEnabled,
+              onChanged: (on) => settings.aiEnabled = on,
             ),
+            // Everything else about AI stays out of the way until it is on.
+            if (settings.aiEnabled) ...[
+              const ApiKeyTile(),
+              SwitchListTile(
+                secondary: const Icon(Icons.school_outlined),
+                title: const Text('Explain proofs'),
+                subtitle: Text(
+                  hasApiKey
+                      ? 'Adds a button that sends a proof to Claude to explain'
+                      : 'Add an API key first',
+                ),
+                value: settings.explainProofs && hasApiKey,
+                onChanged: hasApiKey
+                    ? (on) => settings.explainProofs = on
+                    : null,
+              ),
+            ],
+            const Divider(),
+            // Points out the gentler, one-at-a-time way to delete first.
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+              child: Text(
+                'Swipe a saved truth table or argument to the left to delete '
+                'it, or delete them all with the options below:',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  fontStyle: FontStyle.italic,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+            const _DeleteAllTile<TableLibrary>(noun: 'truth table'),
+            const _DeleteAllTile<ArgumentLibrary>(noun: 'argument'),
           ],
-          const Divider(),
-          // Points out the gentler, one-at-a-time way to delete first.
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-            child: Text(
-              'Swipe a saved truth table or argument to the left to delete '
-              'it, or delete them all with the options below:',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                fontStyle: FontStyle.italic,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-          const _DeleteAllTile<TableLibrary>(noun: 'truth table'),
-          const _DeleteAllTile<ArgumentLibrary>(noun: 'argument'),
-        ],
+        ),
       ),
     );
   }

@@ -73,9 +73,24 @@ void main() {
     usePhoneScreen(tester);
     tester.platformDispatcher.textScaleFactorTestValue = 1.5;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    await tester.pumpWidget(const DiscreteMathApp());
+    // With AI on, the most settings there can be.
+    final settings = AppSettings(aiEnabled: true);
+    addTearDown(settings.dispose);
+    await tester.pumpWidget(DiscreteMathApp(settings: settings));
     await openSettings(tester);
     expect(tester.takeException(), isNull); // no overflow
+
+    // Too tall for the screen now, so it scrolls, with a scrollbar.
+    final bar = find.descendant(
+      of: find.byType(SettingsScreen),
+      matching: find.byType(Scrollbar),
+    );
+    expect(tester.widget<Scrollbar>(bar).thumbVisibility, isTrue);
+    final lastTile = find.text('Delete all arguments');
+    expect(lastTile.hitTestable(), findsNothing);
+    await tester.ensureVisible(lastTile);
+    await tester.pumpAndSettle();
+    expect(lastTile.hitTestable(), findsOneWidget);
   });
 
   testWidgets('starts in dark mode when the phone is in dark mode', (
