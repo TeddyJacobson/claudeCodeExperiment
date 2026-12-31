@@ -11,7 +11,7 @@ import '../widgets/api_key_tile.dart';
 import '../widgets/scrollbar_view.dart';
 
 /// App-wide choices: theme (light, dark, or the phone's default) and how
-/// truth values are shown (T/F or 1/0), the opt-in AI features, and
+/// truth values are shown (T/F or 1/0), the opt-in Gen AI features, and
 /// deleting all saved items.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -66,7 +66,7 @@ class SettingsScreen extends StatelessWidget {
             const Divider(),
             SwitchListTile(
               secondary: const Icon(Icons.auto_awesome_outlined),
-              title: const Text('AI features'),
+              title: const Text('Gen AI features'),
               subtitle: const Text('Use Claude with your own API key'),
               value: settings.aiEnabled,
               onChanged: (on) => settings.aiEnabled = on,

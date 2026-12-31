@@ -81,9 +81,9 @@ void main() {
     ) async {
       await open(tester);
       expect(find.text('Claude API key'), findsNothing);
-      await tap(tester, 'AI features');
+      await tap(tester, 'Gen AI features');
       expect(find.text('Claude API key'), findsOneWidget);
-      await tap(tester, 'AI features');
+      await tap(tester, 'Gen AI features');
       expect(find.text('Claude API key'), findsNothing);
     });
 
@@ -91,7 +91,7 @@ void main() {
       tester,
     ) async {
       final store = await open(tester);
-      await tap(tester, 'AI features');
+      await tap(tester, 'Gen AI features');
       await tap(tester, 'Claude API key');
       expect(tester.widget<TextField>(keyField).obscureText, isTrue);
       expect(find.text('Remove'), findsNothing);
@@ -122,7 +122,7 @@ void main() {
       await tester.pumpWidget(DiscreteMathApp(apiKey: store));
       await tester.tap(find.byIcon(Icons.settings_outlined));
       await tester.pumpAndSettle();
-      await tap(tester, 'AI features');
+      await tap(tester, 'Gen AI features');
       await tap(tester, 'Claude API key');
       await tester.enterText(keyField, _fakeKey);
       await tap(tester, 'Save');
