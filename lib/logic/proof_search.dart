@@ -413,13 +413,20 @@ bool checkProof(Proof proof, List<Expression> premises, Expression conclusion) {
           (rule) =>
               rule.name == step.rule &&
               rule.arity == from.length &&
-              rule.derive(from, targets: parts).contains(step.line),
+              // Citing "2, 1" instead of "1, 2" is not a mistake.
+              (rule.derive(from, targets: parts).contains(step.line) ||
+                  rule
+                      .derive(from.reversed.toList(), targets: parts)
+                      .contains(step.line)),
         ) ||
         (from.length == 1 &&
             replacementRules.any(
               (rule) =>
                   rule.name == step.rule &&
-                  rule.applyAnywhere(from.single).contains(step.line),
+                  // Equivalences work both ways, though the search only
+                  // uses some of them in one direction.
+                  (rule.applyAnywhere(from.single).contains(step.line) ||
+                      rule.applyAnywhere(step.line).contains(from.single)),
             ));
     if (!justified) return false;
   }

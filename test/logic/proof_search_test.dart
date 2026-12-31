@@ -71,6 +71,17 @@ void main() {
     expect(findProof([], e('p || ~p')), isNull);
   });
 
+  test('the checker allows any citing order and reversed equivalences', () {
+    final premises = [e('p -> q'), e('p')];
+    final proof = Proof([
+      ProofStep(premises[0], 'Premise'),
+      ProofStep(premises[1], 'Premise'),
+      ProofStep(e('q'), 'Modus ponens', const [2, 1]),
+      ProofStep(e('q & q'), 'Tautology', const [3]),
+    ]);
+    expect(checkProof(proof, premises, e('q & q')), isTrue);
+  });
+
   test('the checker rejects broken proofs', () {
     final premises = [e('p -> q'), e('p')];
     final good = findProof(premises, e('q'))!;
