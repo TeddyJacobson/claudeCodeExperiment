@@ -47,8 +47,8 @@ class SettingsScreen extends StatelessWidget {
               options: const [
                 (ThemeMode.light, Text('Light')),
                 (ThemeMode.dark, Text('Dark')),
-                // Default follows the phone's own light/dark setting.
-                (ThemeMode.system, Text('Default')),
+                // System follows the phone's own light/dark setting.
+                (ThemeMode.system, Text('System')),
               ],
               selected: settings.themeMode,
               onChanged: (mode) => settings.themeMode = mode,

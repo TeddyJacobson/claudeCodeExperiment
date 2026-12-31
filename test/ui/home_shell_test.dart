@@ -43,7 +43,7 @@ void main() {
     expect(find.text('Create new'), findsOneWidget);
   });
 
-  testWidgets('theme choice: Light, Dark and Default (phone)', (tester) async {
+  testWidgets('theme choice: Light, Dark and System (phone)', (tester) async {
     // Tests start with the platform in light mode.
     await tester.pumpWidget(const DiscreteMathApp());
     await openSettings(tester);
@@ -60,10 +60,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(currentBrightness(tester), Brightness.light);
 
-    // Default goes back to following the phone, which is now dark.
+    // System goes back to following the phone, which is now dark.
     tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
     addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
-    await tester.tap(find.text('Default'));
+    await tester.tap(find.text('System'));
     await tester.pumpAndSettle();
     expect(themeButton().selected, {ThemeMode.system});
     expect(currentBrightness(tester), Brightness.dark);

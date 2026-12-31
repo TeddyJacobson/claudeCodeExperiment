@@ -40,7 +40,7 @@ logic problems. The web build still works but is secondary.
   tables.
 - **Bottom navigation bar** – Truth Table, Direct Proof and Settings
   tabs.
-- **Settings** – theme (Light, Dark, or Default to follow the phone) and
+- **Settings** – theme (Light, Dark, or System to follow the phone) and
   whether truth values show as T/F or 1/0. The 1/0 choice applies to the
   table values, column headers, summary chips and the True/False symbol
   buttons. Both settings are saved on the device and restored at launch.
