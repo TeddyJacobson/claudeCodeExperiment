@@ -14,7 +14,7 @@ class SearchLimitTile extends StatelessWidget {
     final limit = AppSettings.of(context).searchLimit;
     return ListTile(
       leading: const Icon(Icons.manage_search),
-      title: const Text('hMax search limit'),
+      title: const Text('Proof Search Limit'),
       subtitle: Text(
         '${formatCount(limit)} formulas'
         '${limit == defaultSearchLimit ? ' (default)' : ''}',
@@ -39,19 +39,20 @@ class _SearchLimitDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const options = AppSettings.searchLimitOptions;
-    final theme = Theme.of(context);
     final settings = AppSettings.of(context);
     final limit = settings.searchLimit;
     return AlertDialog(
-      title: const Text('hMax search limit'),
+      title: const Text('Proof Search Limit'),
       content: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
             const Text(
-              'A higher limit can prove harder arguments, but takes longer '
-              'when there is no proof to find.',
+              'The Direct Proof Solver uses the hMax planning heuristic by '
+              'default. This setting changes how many formulas it tries '
+              'before giving up. A higher limit can prove harder arguments, '
+              'but may take longer.',
             ),
             const SizedBox(height: 8),
             // Stops only at the options.
@@ -65,12 +66,7 @@ class _SearchLimitDialog extends StatelessWidget {
             ),
             Text(
               'Formulas to try: ${formatCount(limit)}',
-              style: theme.textTheme.titleMedium,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Largest formula: set automatically to fit the argument',
-              style: theme.textTheme.bodySmall,
+              style: Theme.of(context).textTheme.titleMedium,
             ),
           ],
         ),

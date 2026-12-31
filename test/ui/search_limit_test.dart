@@ -41,7 +41,7 @@ void main() {
     await tester.pumpWidget(DiscreteMathApp(settings: settings));
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('hMax search limit'));
+    await tester.tap(find.text('Proof Search Limit'));
     await tester.pumpAndSettle();
     expect(find.text('Formulas to try: 5,000'), findsOneWidget);
 
