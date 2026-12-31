@@ -37,7 +37,10 @@ logic problems. The web build still works but is secondary.
   assumptions (no conditional proof or proof by contradiction). An
   argument with no premises, or one whose proof is very long, may be
   reported valid with no proof found, since the search gives up after one
-  minute or a set number of formulas, whichever comes first. The tests
+  minute or a set number of formulas, whichever comes first. Arguments
+  that chain several ↔ or ⊕ together are the most likely to go unproved,
+  even at the highest limit of 20,000 formulas: regrouping `p ⊕ q ⊕ r` as
+  `q ⊕ r ⊕ p` is one example. A single ↔ or ⊕ is usually fine. The tests
   re-check every proof step by step with an independent checker
   (`checkProof`) and check every rule against truth tables.
 - **Bottom navigation bar** – Truth Table, Direct Proof, and Settings
