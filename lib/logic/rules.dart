@@ -283,7 +283,10 @@ const replacementRules = [
   // Only p ∧ p into p (and ∨): the other way, p ∧ p comes from
   // Conjunction and p ∨ p from Addition when a proof needs them.
   ReplacementRule('Tautology', ['p ∧ p ≡ p', 'p ∨ p ≡ p'], _tautologyRemove),
-  ReplacementRule('Definition of XOR', ['p ⊕ q ≡ ¬(p ↔ q)'], _xorDefinition),
+  ReplacementRule('Definition of XOR', [
+    'p ⊕ q ≡ (p ∨ q) ∧ ¬(p ∧ q)',
+    'p ⊕ q ≡ ¬(p ↔ q)',
+  ], _xorDefinition),
   ReplacementRule('Definition of NAND', ['p ↑ q ≡ ¬(p ∧ q)'], _nandDefinition),
   // The constant laws only simplify (towards fewer symbols).
   ReplacementRule('Identity laws', ['p ∧ T ≡ p', 'p ∨ F ≡ p'], _identity),
@@ -457,13 +460,23 @@ Iterable<Expression> _tautologyRemove(Expression e) sync* {
   }
 }
 
-/// p ⊕ q ≡ ¬(p ↔ q)
+/// p ⊕ q ≡ (p ∨ q) ∧ ¬(p ∧ q),  p ⊕ q ≡ ¬(p ↔ q)
 Iterable<Expression> _xorDefinition(Expression e) sync* {
   switch (e) {
     case Binary(operator: BinaryOperator.xor, :final left, :final right):
+      yield _and(_or(left, right), _not(_and(left, right)));
       yield _not(_iff(left, right));
     case Not(operand: Binary(operator: _iffOp, :final left, :final right)):
       yield Binary(BinaryOperator.xor, left, right);
+    case Binary(
+          operator: _andOp,
+          left: Binary(operator: _orOp, left: final p1, right: final q1),
+          right: Not(
+            operand: Binary(operator: _andOp, left: final p2, right: final q2),
+          ),
+        )
+        when p1 == p2 && q1 == q2:
+      yield Binary(BinaryOperator.xor, p1, q1);
     default:
       break;
   }

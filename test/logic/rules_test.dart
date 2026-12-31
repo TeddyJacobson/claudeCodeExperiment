@@ -108,7 +108,14 @@ void main() {
       );
       expect(replace('Exportation', '(p & q) -> r'), {e('p -> (q -> r)')});
       expect(replace('Tautology', 'p || p'), {e('p')});
-      expect(replace('Definition of XOR', 'p xor q'), {e('~(p <-> q)')});
+      expect(replace('Definition of XOR', 'p xor q'), {
+        e('~(p <-> q)'),
+        e('(p || q) & ~(p & q)'),
+      });
+      expect(
+        replace('Definition of XOR', '(p || q) & ~(p & q)'),
+        contains(e('p xor q')),
+      );
       expect(replace('Definition of NAND', 'p nand q'), {e('~(p & q)')});
       expect(replace('Identity laws', 'p & T'), {e('p')});
       expect(replace('Domination laws', 'p || T'), {e('T')});
