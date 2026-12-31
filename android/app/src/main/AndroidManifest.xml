@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Only used to ask Claude, when the user has turned AI features on. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="Propositional Logic Solver"
         android:name="${applicationName}"
