@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:discrete_math_solver/logic/expression.dart';
 import 'package:discrete_math_solver/logic/parser.dart';
 import 'package:discrete_math_solver/logic/proof_search.dart';
@@ -5,13 +7,17 @@ import 'package:flutter_test/flutter_test.dart';
 
 Expression e(String text) => parseProposition(text);
 
-/// Finds a proof and checks it line by line.
+/// Finds a proof, and checks it line by line and that storing it as JSON
+/// loses nothing.
 Proof prove(List<String> premises, String conclusion) {
   final ps = [for (final p in premises) e(p)];
   final proof = findProof(ps, e(conclusion));
   expect(proof, isNotNull, reason: '$premises ∴ $conclusion');
   expect(checkProof(proof!, ps, e(conclusion)), isTrue);
   expect(proof.steps.last.line, e(conclusion));
+  final stored = Proof.fromJson(jsonDecode(jsonEncode(proof)) as List);
+  expect('$stored', '$proof');
+  expect(checkProof(stored, ps, e(conclusion)), isTrue);
   return proof;
 }
 
@@ -42,6 +48,12 @@ void main() {
     prove(['p || (q & r)'], 'p || q');
     // Rosen: "It is not sunny and colder than yesterday..." example.
     prove(['~p & q', 'r -> p', '~r -> s', 's -> t'], 't');
+  });
+
+  test('proofs with lines longer than a user may type can be stored', () {
+    final long = [for (var i = 0; i < 22; i++) 'variable$i'].join('&');
+    final proof = prove(['~~($long)'], long);
+    expect(proof.steps.first.line.toString().length, greaterThan(250));
   });
 
   test('a conclusion that is already a premise needs no steps', () {

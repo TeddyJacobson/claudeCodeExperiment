@@ -27,8 +27,7 @@ Future<String> explainProof(
     'Conclusion to prove: $conclusion',
     '',
     'Proof (step. statement [justification]):',
-    for (final (i, step) in proof.steps.indexed)
-      '${i + 1}. ${step.line} [${step.justification}]',
+    '$proof',
   ].join('\n'),
   // The reasoning is already in the proof, so little thinking is needed.
   effort: 'low',

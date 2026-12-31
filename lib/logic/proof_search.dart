@@ -23,6 +23,7 @@
 library;
 
 import 'expression.dart';
+import 'parser.dart';
 import 'rules.dart';
 
 /// One line of a proof.
@@ -39,6 +40,24 @@ class ProofStep {
 
   /// "1, 2, Modus ponens", or "Premise".
   String get justification => [...from, rule].join(', ');
+
+  /// Longest stored line read back. The search lets lines grow to about
+  /// twice the largest formula typed, plus the spaces and parentheses added
+  /// in printing; this is well above that.
+  static const _maxLineLength = 10000;
+
+  Map<String, Object> toJson() => {
+    'line': line.toString(),
+    'rule': rule,
+    'from': from,
+  };
+
+  /// Reads a step written by [toJson]; throws if it is not in that shape.
+  factory ProofStep.fromJson(Map<String, dynamic> json) => ProofStep(
+    parseProposition(json['line'] as String, maxLength: _maxLineLength),
+    json['rule'] as String,
+    [for (final n in json['from'] as List) n as int],
+  );
 }
 
 /// A proof: the premises first, each later line justified by earlier ones,
@@ -47,6 +66,22 @@ class Proof {
   const Proof(this.steps);
 
   final List<ProofStep> steps;
+
+  /// The stored form.
+  List<Object> toJson() => [for (final step in steps) step.toJson()];
+
+  /// Reads a proof written by [toJson]; throws if it is not in that shape.
+  /// It may still be wrong, so use [checkProof] before trusting it.
+  factory Proof.fromJson(List<dynamic> json) => Proof([
+    for (final step in json) ProofStep.fromJson(step as Map<String, dynamic>),
+  ]);
+
+  /// One numbered step per line: "3. q [1, 2, Modus ponens]".
+  @override
+  String toString() => [
+    for (final (i, step) in steps.indexed)
+      '${i + 1}. ${step.line} [${step.justification}]',
+  ].join('\n');
 }
 
 /// Searches for a proof of [conclusion] from [premises]; null if none was
