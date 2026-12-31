@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:discrete_math_solver/logic/expression.dart';
 import 'package:discrete_math_solver/logic/parser.dart';
 import 'package:discrete_math_solver/logic/proof_search.dart';
+import 'package:discrete_math_solver/logic/validity.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Expression e(String text) => parseProposition(text);
@@ -48,6 +49,36 @@ void main() {
     prove(['p || (q & r)'], 'p || q');
     // Rosen: "It is not sunny and colder than yesterday..." example.
     prove(['~p & q', 'r -> p', '~r -> s', 's -> t'], 't');
+  });
+
+  test('every connective can be used and concluded', () {
+    // Everything that follows from p ∘ q and one side's truth value, or that
+    // both sides' truth values say about p ∘ q.
+    const literals = ['p', '~p', 'q', '~q'];
+    var proved = 0;
+    for (final op in ['&', '||', 'xor', 'nand', '->', '<->']) {
+      for (final (premises, conclusion) in [
+        for (final whole in ['p $op q', '~(p $op q)'])
+          for (final given in literals)
+            for (final goal in literals) ([whole, given], goal),
+        for (final p in ['p', '~p'])
+          for (final q in ['q', '~q'])
+            for (final goal in ['p $op q', '~(p $op q)']) ([p, q], goal),
+      ]) {
+        final ps = [for (final p in premises) e(p)];
+        if (checkValidity(ps, e(conclusion)) is! Valid) continue;
+        prove(premises, conclusion);
+        proved++;
+      }
+    }
+    expect(proved, greaterThan(80));
+  });
+
+  test('XOR proofs beyond the basics', () {
+    prove(['p xor q'], 'q xor p');
+    prove(['p xor q'], 'p || q');
+    prove(['p xor q', 'q -> r', '~p'], 'r');
+    prove(['p xor ~q'], '~(p xor q)');
   });
 
   test('proofs with lines longer than a user may type can be stored', () {

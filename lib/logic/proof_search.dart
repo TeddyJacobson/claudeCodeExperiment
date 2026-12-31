@@ -95,7 +95,7 @@ class Proof {
 Proof? findProof(
   List<Expression> premises,
   Expression conclusion, {
-  int maxLines = 3000,
+  int maxLines = 5000,
 }) {
   if (premises.isEmpty) return null; // nothing to start from
   return _ProofSearch(premises, conclusion, maxLines).run();
@@ -120,10 +120,34 @@ class _ProofSearch {
       if (_size(formula) > largest) largest = _size(formula);
     }
     _sizeLimit = 2 * largest + 1;
+    // ⊕ and ↔ are short but what they stand for is not, and a proof needs
+    // room to write it out.
+    for (final formula in [...premises, conclusion]) {
+      final size = _sizeWrittenOut(formula);
+      if (size > _sizeLimit) _sizeLimit = size;
+    }
 
     final parts = <Expression>{};
     for (final formula in [...premises, conclusion]) {
       _collectParts(formula, parts);
+    }
+    // p ⊕ q and p ↔ q are each other's negation, so a proof about either may
+    // need to build both: p ⊕ q from (p ∨ q) ∧ ¬(p ∧ q), and p ↔ q from both
+    // sides being true, p ∧ q, or both false, ¬p ∧ ¬q.
+    for (final part in parts.toList()) {
+      if (part case Binary(:final operator, :final left, :final right)
+          when operator == BinaryOperator.xor ||
+              operator == BinaryOperator.iff) {
+        final both = Binary(BinaryOperator.and, left, right);
+        parts.addAll([
+          Binary(BinaryOperator.xor, left, right),
+          Binary(BinaryOperator.or, left, right),
+          Not(both),
+          Binary(BinaryOperator.iff, left, right),
+          both,
+          Binary(BinaryOperator.and, Not(left), Not(right)),
+        ]);
+      }
     }
     _targets.addAll(parts);
     // Also what one or two replacements turn into a part, e.g.
@@ -153,7 +177,7 @@ class _ProofSearch {
   /// What Addition and Conjunction may build (see the constructor).
   final _targets = <Expression>{};
 
-  late final int _sizeLimit;
+  late int _sizeLimit;
 
   /// Settled formulas: their cheapest derivation is final.
   final _settled = <Expression, _Derivation>{};
@@ -363,6 +387,21 @@ class _ProofSearch {
     Variable() || Constant() => 1,
     Not(:final operand) => 1 + _size(operand),
     Binary(:final left, :final right) => 1 + _size(left) + _size(right),
+  };
+
+  /// [_size] with every p ↔ q written out as (p ∧ q) ∨ (¬p ∧ ¬q), and every
+  /// p ⊕ q as the negation of that.
+  static int _sizeWrittenOut(Expression e) => switch (e) {
+    Variable() || Constant() => 1,
+    Not(:final operand) => 1 + _sizeWrittenOut(operand),
+    Binary(:final operator, :final left, :final right) => switch ((
+      operator,
+      _sizeWrittenOut(left) + _sizeWrittenOut(right),
+    )) {
+      (BinaryOperator.iff, final sides) => 5 + 2 * sides,
+      (BinaryOperator.xor, final sides) => 6 + 2 * sides,
+      (_, final sides) => 1 + sides,
+    },
   };
 
   static void _collectParts(Expression e, Set<Expression> into) {
