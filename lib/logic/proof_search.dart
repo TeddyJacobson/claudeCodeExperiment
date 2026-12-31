@@ -155,6 +155,15 @@ class _ProofSearch {
   /// arguments stay far below this.
   static const _maxTargetSize = 2000000;
 
+  static final _oneLineRules = [
+    for (final rule in inferenceRules)
+      if (rule.arity == 1) rule,
+  ];
+  static final _twoLineRules = [
+    for (final rule in inferenceRules)
+      if (rule.arity == 2) rule,
+  ];
+
   final List<Expression> premises;
   final Expression conclusion;
   final int limit;
@@ -230,6 +239,11 @@ class _ProofSearch {
   /// Best derivation found so far for each formula of the next cost level.
   var _next = <Expression, _Derivation>{};
 
+  /// The sizes of all formulas in [_next] together, and the most that
+  /// [_pruneNext] leaves.
+  var _nextSize = 0;
+  static const _maxNextSize = 1000000;
+
   // Settled formulas indexed by shape, to find the partner lines a
   // two-line rule needs without trying every pair.
   final _implicationsByAntecedent = <Expression, List<Expression>>{};
@@ -281,6 +295,7 @@ class _ProofSearch {
     while (_next.isNotEmpty) {
       final level = _byCost(_next);
       _next = {};
+      _nextSize = 0;
       for (final MapEntry(key: formula, value: derivation) in level) {
         if (_best != null &&
             (derivation.hAdd >= _bestCost || _settled.length >= _enough)) {
@@ -298,8 +313,8 @@ class _ProofSearch {
     _settled[formula] = derivation;
     _index(formula);
 
-    for (final rule in inferenceRules.where((r) => r.arity == 1)) {
-      final targets = _additionTargetsByLeft[formula] ?? const {};
+    final targets = _additionTargetsByLeft[formula] ?? const {};
+    for (final rule in _oneLineRules) {
       for (final result in rule.derive([formula], targets: targets)) {
         _offer(result, rule.name, [formula]);
       }
@@ -310,7 +325,7 @@ class _ProofSearch {
       }
     }
     for (final partner in _partners(formula)) {
-      for (final rule in inferenceRules.where((r) => r.arity == 2)) {
+      for (final rule in _twoLineRules) {
         for (final lines in [
           [formula, partner],
           [partner, formula],
@@ -338,15 +353,27 @@ class _ProofSearch {
     if (known == null || derivation.hAdd < known.hAdd) {
       _next[formula] = derivation;
       if (_routes.containsKey(formula)) _meet(formula, derivation);
-      if (_next.length > 2 * limit) _pruneNext();
+      if (known == null) _nextSize += formula.size;
+      if (_next.length > 2 * limit || _nextSize > 2 * _maxNextSize) {
+        _pruneNext();
+      }
     }
   }
 
-  /// Forgets the formulas of the next level that the limit would never let
-  /// the search get to, to save memory. Loses no proofs: later offers can
-  /// only push them further back, and a cheaper way to one offers it again.
+  /// Forgets the most expensive formulas of the next level, to save memory.
+  ///
+  /// Those the limit would never let the search get to are no loss: later
+  /// offers can only push them further back, and a cheaper way to one offers
+  /// it again. Only very long formulas also reach [_maxNextSize].
   void _pruneNext() {
-    _next = Map.fromEntries(_byCost(_next).take(limit - _settled.length + 1));
+    final cheapest = _byCost(_next).take(limit - _settled.length + 1);
+    _next = {};
+    _nextSize = 0;
+    for (final MapEntry(key: formula, value: derivation) in cheapest) {
+      if (_nextSize > _maxNextSize) break;
+      _next[formula] = derivation;
+      _nextSize += formula.size;
+    }
   }
 
   static List<MapEntry<Expression, _Derivation>> _byCost(

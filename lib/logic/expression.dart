@@ -66,6 +66,42 @@ enum BinaryOperator {
   };
 }
 
+/// A set of connectives, one bit each, for checking quickly whether a formula
+/// has any that matter.
+extension type const Connectives._(int _bits) {
+  static const none = Connectives._(0);
+  static const not = Connectives._(1);
+  static const and = Connectives._(2);
+  static const nand = Connectives._(4);
+  static const or = Connectives._(8);
+  static const xor = Connectives._(16);
+  static const implies = Connectives._(32);
+  static const iff = Connectives._(64);
+
+  // The combinations that rules look for.
+  static const andOr = Connectives._(2 + 8);
+  static const notAndOr = Connectives._(1 + 2 + 8);
+  static const andOrIff = Connectives._(2 + 8 + 64);
+  static const orImplies = Connectives._(8 + 32);
+  static const notNand = Connectives._(1 + 4);
+  static const notAndXor = Connectives._(1 + 2 + 16);
+
+  static Connectives of(BinaryOperator operator) => switch (operator) {
+    BinaryOperator.and => and,
+    BinaryOperator.nand => nand,
+    BinaryOperator.or => or,
+    BinaryOperator.xor => xor,
+    BinaryOperator.implies => implies,
+    BinaryOperator.iff => iff,
+  };
+
+  Connectives operator |(Connectives other) =>
+      Connectives._(_bits | other._bits);
+
+  /// Whether the two sets have any connective in common.
+  bool overlaps(Connectives other) => _bits & other._bits != 0;
+}
+
 /// Base class for every node in a proposition's syntax tree.
 ///
 /// The class is `sealed` so `switch` statements over expressions are checked
@@ -124,9 +160,19 @@ sealed class Expression {
   /// How many variables, constants and connectives this is made of.
   int get size;
 
+  /// The connective that joins this expression's outermost parts, if any.
+  Connectives get top => switch (this) {
+    Variable() || Constant() => Connectives.none,
+    Not() => Connectives.not,
+    Binary(:final operator) => Connectives.of(operator),
+  };
+
+  /// Every connective used anywhere in this expression.
+  Connectives get connectives;
+
   // Expressions are equal when they have the same structure. The proof search
-  // compares and holds a great many, so compound ones work out their hash and
-  // size once, from their parts; keeping any text instead used gigabytes.
+  // compares and holds a great many, so compound ones work out their hash,
+  // size and connectives once, from their parts; keeping any text instead used gigabytes.
   @override
   bool operator ==(Object other);
 
@@ -165,6 +211,9 @@ final class Variable extends Expression {
   int get size => 1;
 
   @override
+  Connectives get connectives => Connectives.none;
+
+  @override
   bool operator ==(Object other) => other is Variable && other.name == name;
 
   @override
@@ -196,6 +245,9 @@ final class Constant extends Expression {
   int get size => 1;
 
   @override
+  Connectives get connectives => Connectives.none;
+
+  @override
   bool operator ==(Object other) => other is Constant && other.value == value;
 
   @override
@@ -206,12 +258,16 @@ final class Constant extends Expression {
 final class Not extends Expression {
   Not(this.operand)
     : size = operand.size + 1,
+      connectives = operand.connectives | Connectives.not,
       hashCode = Object.hash(Not, operand.hashCode);
 
   final Expression operand;
 
   @override
   final int size;
+
+  @override
+  final Connectives connectives;
 
   @override
   final int hashCode;
@@ -245,6 +301,8 @@ final class Not extends Expression {
 final class Binary extends Expression {
   Binary(this.operator, this.left, this.right)
     : size = left.size + right.size + 1,
+      connectives =
+          left.connectives | right.connectives | Connectives.of(operator),
       hashCode = Object.hash(operator, left.hashCode, right.hashCode);
 
   final BinaryOperator operator;
@@ -253,6 +311,9 @@ final class Binary extends Expression {
 
   @override
   final int size;
+
+  @override
+  final Connectives connectives;
 
   @override
   final int hashCode;
