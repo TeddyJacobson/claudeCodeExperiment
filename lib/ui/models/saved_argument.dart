@@ -1,7 +1,8 @@
+import '../../logic/proof_search.dart';
 import 'saved_item.dart';
 
-/// An argument the user saved in the Direct Proof Solver: its premises
-/// and the conclusion to reach from them.
+/// An argument the user saved in the Direct Proof Solver: its premises,
+/// the conclusion to reach from them, and the proof if one was generated.
 class SavedArgument extends SavedItem {
   const SavedArgument({
     required super.id,
@@ -9,6 +10,7 @@ class SavedArgument extends SavedItem {
     required super.lastEdited,
     this.premises = const [],
     this.conclusion = '',
+    this.proof,
   });
 
   /// The text of each premise field, in order.
@@ -17,11 +19,15 @@ class SavedArgument extends SavedItem {
   /// The text of the conclusion field.
   final String conclusion;
 
+  /// The proof showing when it was saved, or null if none was.
+  final Proof? proof;
+
   @override
   Map<String, Object> toJson() => {
     ...baseJson,
     'premises': premises,
     'conclusion': conclusion,
+    'proof': ?proof?.toJson(),
   };
 
   /// Reads one entry written by [toJson]; throws [FormatException] (or a
@@ -33,5 +39,17 @@ class SavedArgument extends SavedItem {
     lastEdited: DateTime.parse(json['lastEdited'] as String),
     premises: [for (final p in json['premises'] as List? ?? []) p as String],
     conclusion: json['conclusion'] as String? ?? '',
+    proof: _readProof(json['proof']),
   );
+
+  /// The stored proof, or null if there is none or it can't be read: it can
+  /// be generated again, so that is no reason to lose the argument.
+  static Proof? _readProof(Object? json) {
+    if (json == null) return null;
+    try {
+      return Proof.fromJson(json as List);
+    } catch (_) {
+      return null;
+    }
+  }
 }

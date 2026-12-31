@@ -41,7 +41,7 @@ class ArgumentScreen extends StatefulWidget {
 
 /// What a save stores besides the name, used to tell whether there are
 /// unsaved changes.
-typedef _Content = ({List<String> premises, String conclusion});
+typedef _Content = ({List<String> premises, String conclusion, Proof? proof});
 
 class _ArgumentScreenState extends State<ArgumentScreen> {
   /// Same id as the opened argument, or a new one; saving again updates it.
@@ -75,6 +75,7 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
     // typed and the symbol buttons can type into it.
     _conclusion = PropositionInput(argument?.conclusion ?? '');
     _premises.track(_conclusion);
+    _showSavedProof(argument?.proof);
     _savedContent = _content;
   }
 
@@ -83,6 +84,16 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
     _premises.dispose();
     _conclusion.dispose();
     super.dispose();
+  }
+
+  /// Shows the proof saved with the argument, unless it does not prove it
+  /// (e.g. damaged storage).
+  void _showSavedProof(Proof? proof) {
+    final conclusion = _conclusion.expression;
+    if (proof == null || conclusion == null) return;
+    if (!checkProof(proof, _premises.expressions, conclusion)) return;
+    _proof = proof;
+    _verdict = const Valid();
   }
 
   void _onArgumentChanged() => setState(() {
@@ -113,13 +124,19 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
     });
   }
 
-  _Content get _content =>
-      (premises: _premises.texts, conclusion: _conclusion.controller.text);
+  _Content get _content => (
+    premises: _premises.texts,
+    conclusion: _conclusion.controller.text,
+    proof: _proof,
+  );
 
   bool _hasUnsavedContent() {
     final now = _content;
     return now.conclusion != _savedContent.conclusion ||
-        !listEquals(now.premises, _savedContent.premises);
+        !listEquals(now.premises, _savedContent.premises) ||
+        // A new proof is worth keeping; generating the same one again, or
+        // losing it to an edit that was undone, is not a change.
+        (now.proof != null && '${now.proof}' != '${_savedContent.proof}');
   }
 
   /// Saves the argument under [name] and timestamps it.
@@ -131,6 +148,7 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
         name: name,
         premises: content.premises,
         conclusion: content.conclusion,
+        proof: content.proof,
         lastEdited: DateTime.now(),
       ),
     );
