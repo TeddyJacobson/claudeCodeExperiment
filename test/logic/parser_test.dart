@@ -135,4 +135,19 @@ void main() {
     }
     expect(parseProposition('~(p & q)').size, 4);
   });
+
+  test('expressions know which connectives they contain', () {
+    final formula = parseProposition('~p -> (q xor r)');
+    expect(formula.top, Connectives.implies);
+    for (final (connective, present) in [
+      (Connectives.implies, true),
+      (Connectives.not, true),
+      (Connectives.xor, true),
+      (Connectives.andOr, false),
+      (Connectives.iff, false),
+      (Connectives.nand, false),
+    ]) {
+      expect(formula.connectives.overlaps(connective), present);
+    }
+  });
 }

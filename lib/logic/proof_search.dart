@@ -11,8 +11,14 @@
 /// That means the hMax computation itself (a generalised Dijkstra that
 /// settles formulas in order of cost) also finds a real proof: each
 /// formula remembers the rule and lines that first reached it at its
-/// cheapest cost. Ties are broken by hAdd (roughly, how many lines the
-/// formula's proof needs), which keeps proofs short.
+/// cheapest cost. Formulas of equal cost are tried in order of hAdd
+/// (roughly, how many lines the formula's proof needs) plus their size: few
+/// lines keep proofs short, and short formulas lead to fewer dead ends.
+///
+/// A short search backward from the conclusion comes first. It finds formulas
+/// that lead to the conclusion in a few steps, mostly by replacements (which
+/// work both ways). The hMax search can then finish at any of them, which
+/// takes far fewer levels than reaching the conclusion itself.
 ///
 /// Without limits there would be endless new formulas (p, p ∨ q,
 /// (p ∨ q) ∨ q...), so the search only keeps formulas no bigger than
@@ -62,6 +68,19 @@ class _Derivation {
   final int hAdd;
 }
 
+/// The next step on the way from a formula to the conclusion.
+class _Route {
+  const _Route(this.rule, this.next, this.length);
+
+  final String rule;
+
+  /// The line it makes; null for the conclusion itself.
+  final Expression? next;
+
+  /// How many steps are left.
+  final int length;
+}
+
 class _ProofSearch {
   _ProofSearch(this.premises, this.conclusion, this.limit) {
     var largest = 0;
@@ -100,6 +119,8 @@ class _ProofSearch {
     }
     _targets.addAll(parts);
     _addVariants(parts);
+    _searchBackward();
+    _targets.addAll(_routes.keys);
     // Any part ∨ the conclusion, for Addition: from contradictory premises
     // p and ¬p, a proof goes p ∨ C, then C by disjunctive syllogism.
     for (final part in parts) {
@@ -135,6 +156,15 @@ class _ProofSearch {
   /// arguments stay far below this.
   static const _maxTargetSize = 2000000;
 
+  static final _oneLineRules = [
+    for (final rule in inferenceRules)
+      if (rule.arity == 1) rule,
+  ];
+  static final _twoLineRules = [
+    for (final rule in inferenceRules)
+      if (rule.arity == 2) rule,
+  ];
+
   final List<Expression> premises;
   final Expression conclusion;
   final int limit;
@@ -144,11 +174,76 @@ class _ProofSearch {
 
   late int _sizeLimit;
 
+  /// The backward half of the search: formulas that a few one-line steps turn
+  /// into the conclusion, with the shortest way to do it. Reaching any of them
+  /// finishes the proof.
+  final _routes = <Expression, _Route>{};
+
+  /// How many formulas to search backward. Measured: a wider search proves
+  /// hardly any more, and makes the forward half build too much.
+  static const _backwardLimit = 300;
+
+  /// Fills [_routes], nearest first.
+  void _searchBackward() {
+    _routes[conclusion] = const _Route('', null, 0);
+    var room = _maxTargetSize;
+    var frontier = [conclusion];
+    while (frontier.isNotEmpty) {
+      final further = <Expression>[];
+      for (final formula in frontier) {
+        final length = _routes[formula]!.length + 1;
+        void add(Expression from, String rule) {
+          if (from.size > _sizeLimit || _routes.containsKey(from)) return;
+          _routes[from] = _Route(rule, formula, length);
+          further.add(from);
+          room -= from.size;
+        }
+
+        for (final rule in replacementRules) {
+          // Equivalences work both ways, so what the rule makes of a formula
+          // can also be turned back into it.
+          for (final result in rule.applyAnywhere(formula)) {
+            add(result, rule.name);
+          }
+        }
+        if (formula case Binary(operator: BinaryOperator.or, :final left)) {
+          add(left, 'Addition');
+        }
+        // Not among the replacements, which only use this one to simplify.
+        add(Binary(BinaryOperator.or, formula, formula), 'Tautology');
+        if (_routes.length >= _backwardLimit || room < 0) return;
+        if (_clock.elapsed > maxSearchTime) return;
+      }
+      frontier = further;
+    }
+  }
+
+  /// The shortest proof found so far, its cost, and how many formulas to
+  /// settle before accepting it. The first way the two halves meet is often
+  /// not the shortest, so the search goes on until it is four times as large.
+  Proof? _best;
+  var _bestCost = 0;
+  var _enough = 0;
+
+  /// Forward and backward search have met at [formula].
+  void _meet(Expression formula, _Derivation derivation) {
+    final cost = derivation.hAdd + _routes[formula]!.length;
+    if (_best != null && cost >= _bestCost) return;
+    if (_best == null) _enough = 4 * _settled.length;
+    _best = _extractProof(formula);
+    _bestCost = cost;
+  }
+
   /// Settled formulas: their cheapest derivation is final.
   final _settled = <Expression, _Derivation>{};
 
   /// Best derivation found so far for each formula of the next cost level.
   var _next = <Expression, _Derivation>{};
+
+  /// The sizes of all formulas in [_next] together, and the most that
+  /// [_pruneNext] leaves.
+  var _nextSize = 0;
+  static const _maxNextSize = 1000000;
 
   // Settled formulas indexed by shape, to find the partner lines a
   // two-line rule needs without trying every pair.
@@ -159,6 +254,9 @@ class _ProofSearch {
 
   /// (p → q) ∧ (r → s) lines, by the p ∨ r they need.
   final _dilemmasByDisjunction = <Expression, List<Expression>>{};
+
+  /// Addition targets, by the side Addition starts from.
+  final _additionTargetsByLeft = <Expression, Set<Expression>>{};
 
   /// Conjunction targets, by each of their two sides.
   final _conjunctionTargetsByPart = <Expression, List<Binary>>{};
@@ -176,42 +274,49 @@ class _ProofSearch {
             .putIfAbsent(target.right, () => [])
             .add(target);
       }
+      if (target case Binary(operator: BinaryOperator.or, :final left)) {
+        _additionTargetsByLeft.putIfAbsent(left, () => {}).add(target);
+      }
     }
 
     // Cost 0: the premises.
+    const given = _Derivation(premiseName, [], 0, 0);
     for (final premise in premises) {
-      if (_settled.containsKey(premise)) continue;
-      _settle(premise, const _Derivation(premiseName, [], 0, 0));
+      if (!_settled.containsKey(premise)) _settled[premise] = given;
+    }
+    for (final premise in _settled.keys.toList()) {
+      if (_routes.containsKey(premise)) _meet(premise, given);
+    }
+    for (final premise in _settled.keys.toList()) {
+      _settle(premise, given);
     }
 
     // Then each cost level in turn. Every formula offered while settling
     // level L costs exactly L + 1, so _next is complete before it is used.
-    while (!_settled.containsKey(conclusion)) {
-      // Reached: nothing later can reach it more cheaply, so stop here
-      // rather than finishing the level.
-      if (_next[conclusion] case final derivation?) {
-        _settled[conclusion] = derivation;
-        break;
-      }
-      if (_next.isEmpty || _outOfBudget) return null;
+    while (_next.isNotEmpty) {
       final level = _byCost(_next);
       _next = {};
+      _nextSize = 0;
       for (final MapEntry(key: formula, value: derivation) in level) {
+        if (_best != null) {
+          if (_settled.length >= _enough) return _best;
+          if (derivation.hAdd >= _bestCost) continue; // can't be shorter
+        }
+        if (_outOfBudget) return _best;
         if (_settled.containsKey(formula)) continue;
         _settle(formula, derivation);
-        if (_next.containsKey(conclusion)) break;
-        if (_outOfBudget) return null;
       }
     }
-    return _extractProof();
+    return _best;
   }
 
   void _settle(Expression formula, _Derivation derivation) {
     _settled[formula] = derivation;
     _index(formula);
 
-    for (final rule in inferenceRules.where((r) => r.arity == 1)) {
-      for (final result in rule.derive([formula], targets: _targets)) {
+    final targets = _additionTargetsByLeft[formula] ?? const {};
+    for (final rule in _oneLineRules) {
+      for (final result in rule.derive([formula], targets: targets)) {
         _offer(result, rule.name, [formula]);
       }
     }
@@ -221,7 +326,7 @@ class _ProofSearch {
       }
     }
     for (final partner in _partners(formula)) {
-      for (final rule in inferenceRules.where((r) => r.arity == 2)) {
+      for (final rule in _twoLineRules) {
         for (final lines in [
           [formula, partner],
           [partner, formula],
@@ -248,28 +353,38 @@ class _ProofSearch {
     final known = _next[formula];
     if (known == null || derivation.hAdd < known.hAdd) {
       _next[formula] = derivation;
-      if (_next.length > 2 * limit) _pruneNext();
+      if (_routes.containsKey(formula)) _meet(formula, derivation);
+      if (known == null) _nextSize += formula.size;
+      if (_next.length > 2 * limit || _nextSize > 2 * _maxNextSize) {
+        _pruneNext();
+      }
     }
   }
 
-  /// Forgets the formulas of the next level that the limit would never let
-  /// the search get to, to save memory. Loses no proofs: later offers can
-  /// only push them further back, and a cheaper way to one offers it again.
+  /// Forgets the most expensive formulas of the next level, to save memory.
+  ///
+  /// Those the limit would never let the search get to are no loss: later
+  /// offers can only push them further back, and a cheaper way to one offers
+  /// it again. Only very long formulas also reach [_maxNextSize].
   void _pruneNext() {
-    final kept = _byCost(_next).take(limit - _settled.length + 1);
-    _next = Map.fromEntries([
-      ...kept,
-      // Reached, so the search is about to end with it.
-      if (_next[conclusion] case final derivation?)
-        MapEntry(conclusion, derivation),
-    ]);
+    final cheapest = _byCost(_next).take(limit - _settled.length + 1);
+    _next = {};
+    _nextSize = 0;
+    for (final MapEntry(key: formula, value: derivation) in cheapest) {
+      if (_nextSize > _maxNextSize) break;
+      _next[formula] = derivation;
+      _nextSize += formula.size;
+    }
   }
 
+  /// [level] in the order to try it: fewest lines and shortest formulas first.
   static List<MapEntry<Expression, _Derivation>> _byCost(
     Map<Expression, _Derivation> level,
-  ) =>
-      level.entries.toList()
-        ..sort((a, b) => a.value.hAdd.compareTo(b.value.hAdd));
+  ) => level.entries.toList()
+    ..sort(
+      (a, b) =>
+          (a.value.hAdd + a.key.size).compareTo(b.value.hAdd + b.key.size),
+    );
 
   void _index(Expression f) {
     void add<K>(Map<K, List<Expression>> map, K key) =>
@@ -342,9 +457,9 @@ class _ProofSearch {
     return partners;
   }
 
-  /// Lists the premises, then every line the conclusion depends on, each
-  /// after the lines it uses.
-  Proof _extractProof() {
+  /// Lists the premises, then every line [meeting] depends on, each after the
+  /// lines it uses, then the steps from there to the conclusion.
+  Proof _extractProof(Expression meeting) {
     final steps = <ProofStep>[];
     final numbers = <Expression, int>{};
 
@@ -356,7 +471,7 @@ class _ProofSearch {
 
     void visit(Expression formula) {
       if (numbers.containsKey(formula)) return;
-      final derivation = _settled[formula]!;
+      final derivation = _settled[formula] ?? _next[formula]!;
       derivation.from.forEach(visit);
       steps.add(
         ProofStep(formula, derivation.rule, [
@@ -366,7 +481,17 @@ class _ProofSearch {
       numbers[formula] = steps.length;
     }
 
-    visit(conclusion);
+    visit(meeting);
+    for (
+      var formula = meeting, route = _routes[meeting]!;
+      formula != conclusion;
+      formula = route.next!, route = _routes[formula]!
+    ) {
+      final next = route.next!;
+      if (numbers.containsKey(next)) continue;
+      steps.add(ProofStep(next, route.rule, [numbers[formula]!]));
+      numbers[next] = steps.length;
+    }
     return Proof(steps);
   }
 

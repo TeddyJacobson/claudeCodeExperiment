@@ -12,7 +12,13 @@ import 'expression.dart';
 ///
 /// Unlike replacement, these apply only to whole lines.
 final class InferenceRule {
-  const InferenceRule(this.name, this.form, this.arity, this._derive);
+  const InferenceRule(
+    this.name,
+    this.form,
+    this.arity,
+    this._derive, {
+    this._firstLine,
+  });
 
   /// Shown in a proof's justification column.
   final String name;
@@ -22,6 +28,9 @@ final class InferenceRule {
 
   /// How many earlier lines the rule uses (1 or 2), in order.
   final int arity;
+
+  /// What the first line's outermost connective must be; null if any will do.
+  final Connectives? _firstLine;
 
   final Iterable<Expression> Function(
     List<Expression> lines,
@@ -38,6 +47,10 @@ final class InferenceRule {
     Set<Expression> targets = const {},
   }) {
     assert(lines.length == arity);
+    if (_firstLine case final needed? when !lines[0].top.overlaps(needed)) {
+      assert(_derive(lines, targets).isEmpty, '$name: wrong first line');
+      return const [];
+    }
     return _derive(lines, targets);
   }
 }
@@ -46,7 +59,13 @@ final class InferenceRule {
 ///
 /// These apply to any part of a line, not only the whole line.
 final class ReplacementRule {
-  const ReplacementRule(this.name, this.forms, this._rewrite, {this.maxDepth});
+  const ReplacementRule(
+    this.name,
+    this.forms,
+    this._rewrite, {
+    this._on,
+    this.maxDepth,
+  });
 
   /// Shown in a proof's justification column.
   final String name;
@@ -57,29 +76,44 @@ final class ReplacementRule {
   /// Equivalents of one (sub)formula, matched at its top.
   final Iterable<Expression> Function(Expression part) _rewrite;
 
+  /// The outermost connectives a part can have for the rule to match it; null
+  /// if any part will do. Saves trying the rule on all the others.
+  final Connectives? _on;
+
   /// How deep inside a line the rule may apply: 0 is the whole line only,
   /// null is anywhere. Used to stop rules that only add symbols (such as
   /// p into ¬¬p) from rewriting every part of every line.
   final int? maxDepth;
 
   /// Every line made by replacing one part of [line] using this rule.
-  Iterable<Expression> applyAnywhere(Expression line) => _anywhere(line, 0);
+  List<Expression> applyAnywhere(Expression line) {
+    final results = <Expression>[];
+    _rewriteParts(line, 0, results.add);
+    return results;
+  }
 
-  Iterable<Expression> _anywhere(Expression part, int depth) sync* {
-    yield* _rewrite(part);
+  void _rewriteParts(
+    Expression part,
+    int depth,
+    void Function(Expression) add,
+  ) {
+    if (_on case final on?) {
+      assert(
+        part.top.overlaps(on) || _rewrite(part).isEmpty,
+        '$name: missing a connective',
+      );
+      if (!part.connectives.overlaps(on)) return; // nothing here or below
+      if (part.top.overlaps(on)) _rewrite(part).forEach(add);
+    } else {
+      _rewrite(part).forEach(add);
+    }
     if (maxDepth != null && depth >= maxDepth!) return;
     switch (part) {
       case Not(:final operand):
-        for (final r in _anywhere(operand, depth + 1)) {
-          yield Not(r);
-        }
+        _rewriteParts(operand, depth + 1, (r) => add(Not(r)));
       case Binary(:final operator, :final left, :final right):
-        for (final r in _anywhere(left, depth + 1)) {
-          yield Binary(operator, r, right);
-        }
-        for (final r in _anywhere(right, depth + 1)) {
-          yield Binary(operator, left, r);
-        }
+        _rewriteParts(left, depth + 1, (r) => add(Binary(operator, r, right)));
+        _rewriteParts(right, depth + 1, (r) => add(Binary(operator, left, r)));
       case Variable() || Constant():
         break;
     }
@@ -108,28 +142,55 @@ const _iffOp = BinaryOperator.iff;
 
 /// The rules of inference, in the order a textbook usually lists them.
 const inferenceRules = [
-  InferenceRule('Modus ponens', 'p → q,  p  ∴  q', 2, _modusPonens),
-  InferenceRule('Modus tollens', 'p → q,  ¬q  ∴  ¬p', 2, _modusTollens),
+  InferenceRule(
+    'Modus ponens',
+    'p → q,  p  ∴  q',
+    2,
+    _modusPonens,
+    firstLine: Connectives.implies,
+  ),
+  InferenceRule(
+    'Modus tollens',
+    'p → q,  ¬q  ∴  ¬p',
+    2,
+    _modusTollens,
+    firstLine: Connectives.implies,
+  ),
   InferenceRule(
     'Hypothetical syllogism',
     'p → q,  q → r  ∴  p → r',
     2,
     _hypotheticalSyllogism,
+    firstLine: Connectives.implies,
   ),
   InferenceRule(
     'Disjunctive syllogism',
     'p ∨ q,  ¬p  ∴  q',
     2,
     _disjunctiveSyllogism,
+    firstLine: Connectives.or,
   ),
   InferenceRule(
     'Constructive dilemma',
     '(p → q) ∧ (r → s),  p ∨ r  ∴  q ∨ s',
     2,
     _constructiveDilemma,
+    firstLine: Connectives.and,
   ),
-  InferenceRule('Resolution', 'p ∨ q,  ¬p ∨ r  ∴  q ∨ r', 2, _resolution),
-  InferenceRule('Simplification', 'p ∧ q  ∴  p', 1, _simplification),
+  InferenceRule(
+    'Resolution',
+    'p ∨ q,  ¬p ∨ r  ∴  q ∨ r',
+    2,
+    _resolution,
+    firstLine: Connectives.or,
+  ),
+  InferenceRule(
+    'Simplification',
+    'p ∧ q  ∴  p',
+    1,
+    _simplification,
+    firstLine: Connectives.and,
+  ),
   InferenceRule('Conjunction', 'p,  q  ∴  p ∧ q', 2, _conjunction),
   InferenceRule('Addition', 'p  ∴  p ∨ q', 1, _addition),
 ];
@@ -246,7 +307,12 @@ Iterable<Expression> _addition(
 /// The rules of replacement. Each lists equivalents in both directions,
 /// except where a direction only adds clutter (noted on the rule).
 const replacementRules = [
-  ReplacementRule('Double negation', ['¬¬p ≡ p'], _doubleNegationRemove),
+  ReplacementRule(
+    'Double negation',
+    ['¬¬p ≡ p'],
+    _doubleNegationRemove,
+    on: Connectives.not,
+  ),
   // Adding ¬¬ is only allowed near the top of a line; anywhere would
   // flood the search with useless lines.
   ReplacementRule(
@@ -255,48 +321,93 @@ const replacementRules = [
     _doubleNegationAdd,
     maxDepth: 1,
   ),
-  ReplacementRule("De Morgan's laws", [
-    '¬(p ∧ q) ≡ ¬p ∨ ¬q',
-    '¬(p ∨ q) ≡ ¬p ∧ ¬q',
-  ], _deMorgan),
-  ReplacementRule('Commutation', [
-    'p ∧ q ≡ q ∧ p',
-    'p ∨ q ≡ q ∨ p',
-  ], _commutation),
-  ReplacementRule('Association', [
-    '(p ∧ q) ∧ r ≡ p ∧ (q ∧ r)',
-    '(p ∨ q) ∨ r ≡ p ∨ (q ∨ r)',
-  ], _association),
-  ReplacementRule('Distribution', [
-    'p ∧ (q ∨ r) ≡ (p ∧ q) ∨ (p ∧ r)',
-    'p ∨ (q ∧ r) ≡ (p ∨ q) ∧ (p ∨ r)',
-  ], _distribution),
-  ReplacementRule('Transposition', ['p → q ≡ ¬q → ¬p'], _transposition),
-  ReplacementRule('Material implication', [
-    'p → q ≡ ¬p ∨ q',
-  ], _materialImplication),
-  ReplacementRule('Material equivalence', [
-    'p ↔ q ≡ (p → q) ∧ (q → p)',
-    'p ↔ q ≡ (p ∧ q) ∨ (¬p ∧ ¬q)',
-  ], _materialEquivalence),
-  ReplacementRule('Exportation', ['(p ∧ q) → r ≡ p → (q → r)'], _exportation),
+  ReplacementRule(
+    "De Morgan's laws",
+    ['¬(p ∧ q) ≡ ¬p ∨ ¬q', '¬(p ∨ q) ≡ ¬p ∧ ¬q'],
+    _deMorgan,
+    on: Connectives.notAndOr,
+  ),
+  ReplacementRule(
+    'Commutation',
+    ['p ∧ q ≡ q ∧ p', 'p ∨ q ≡ q ∨ p'],
+    _commutation,
+    on: Connectives.andOr,
+  ),
+  ReplacementRule(
+    'Association',
+    ['(p ∧ q) ∧ r ≡ p ∧ (q ∧ r)', '(p ∨ q) ∨ r ≡ p ∨ (q ∨ r)'],
+    _association,
+    on: Connectives.andOr,
+  ),
+  ReplacementRule(
+    'Distribution',
+    ['p ∧ (q ∨ r) ≡ (p ∧ q) ∨ (p ∧ r)', 'p ∨ (q ∧ r) ≡ (p ∨ q) ∧ (p ∨ r)'],
+    _distribution,
+    on: Connectives.andOr,
+  ),
+  ReplacementRule(
+    'Transposition',
+    ['p → q ≡ ¬q → ¬p'],
+    _transposition,
+    on: Connectives.implies,
+  ),
+  ReplacementRule(
+    'Material implication',
+    ['p → q ≡ ¬p ∨ q'],
+    _materialImplication,
+    on: Connectives.orImplies,
+  ),
+  ReplacementRule(
+    'Material equivalence',
+    ['p ↔ q ≡ (p → q) ∧ (q → p)', 'p ↔ q ≡ (p ∧ q) ∨ (¬p ∧ ¬q)'],
+    _materialEquivalence,
+    on: Connectives.andOrIff,
+  ),
+  ReplacementRule(
+    'Exportation',
+    ['(p ∧ q) → r ≡ p → (q → r)'],
+    _exportation,
+    on: Connectives.implies,
+  ),
   // Only p ∧ p into p (and ∨): the other way, p ∧ p comes from
   // Conjunction and p ∨ p from Addition when a proof needs them.
-  ReplacementRule('Tautology', ['p ∧ p ≡ p', 'p ∨ p ≡ p'], _tautologyRemove),
-  ReplacementRule('Definition of XOR', [
-    'p ⊕ q ≡ (p ∨ q) ∧ ¬(p ∧ q)',
-    'p ⊕ q ≡ ¬(p ↔ q)',
-  ], _xorDefinition),
-  ReplacementRule('Definition of NAND', ['p ↑ q ≡ ¬(p ∧ q)'], _nandDefinition),
+  ReplacementRule(
+    'Tautology',
+    ['p ∧ p ≡ p', 'p ∨ p ≡ p'],
+    _tautologyRemove,
+    on: Connectives.andOr,
+  ),
+  ReplacementRule(
+    'Definition of XOR',
+    ['p ⊕ q ≡ (p ∨ q) ∧ ¬(p ∧ q)', 'p ⊕ q ≡ ¬(p ↔ q)'],
+    _xorDefinition,
+    on: Connectives.notAndXor,
+  ),
+  ReplacementRule(
+    'Definition of NAND',
+    ['p ↑ q ≡ ¬(p ∧ q)'],
+    _nandDefinition,
+    on: Connectives.notNand,
+  ),
   // The constant laws only simplify (towards fewer symbols).
-  ReplacementRule('Identity laws', ['p ∧ T ≡ p', 'p ∨ F ≡ p'], _identity),
-  ReplacementRule('Domination laws', ['p ∨ T ≡ T', 'p ∧ F ≡ F'], _domination),
-  ReplacementRule('Negation laws', [
-    'p ∨ ¬p ≡ T',
-    'p ∧ ¬p ≡ F',
-    '¬T ≡ F',
-    '¬F ≡ T',
-  ], _negation),
+  ReplacementRule(
+    'Identity laws',
+    ['p ∧ T ≡ p', 'p ∨ F ≡ p'],
+    _identity,
+    on: Connectives.andOr,
+  ),
+  ReplacementRule(
+    'Domination laws',
+    ['p ∨ T ≡ T', 'p ∧ F ≡ F'],
+    _domination,
+    on: Connectives.andOr,
+  ),
+  ReplacementRule(
+    'Negation laws',
+    ['p ∨ ¬p ≡ T', 'p ∧ ¬p ≡ F', '¬T ≡ F', '¬F ≡ T'],
+    _negation,
+    on: Connectives.notAndOr,
+  ),
 ];
 
 /// ¬¬p ≡ p

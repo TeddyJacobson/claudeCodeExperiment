@@ -49,10 +49,11 @@ class _SearchLimitDialog extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             const Text(
-              'The Direct Proof Solver uses the hMax planning heuristic by '
-              'default. This setting changes how many formulas it tries '
-              'before giving up. A higher limit can prove harder arguments, '
-              'but may take longer.',
+              'By default, the Direct Proof Solver uses a planning search '
+              'guided by hMax, with a brief backward search from the '
+              'conclusion to start. This setting changes how many formulas '
+              'it tries before giving up. A higher limit can prove harder '
+              'arguments, but may take longer.',
             ),
             const SizedBox(height: 8),
             // Stops only at the options.
