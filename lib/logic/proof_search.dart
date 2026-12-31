@@ -18,49 +18,36 @@
 /// (p ∨ q) ∨ q...), so the search only keeps formulas no bigger than
 /// twice the largest premise or conclusion, lets Addition and Conjunction
 /// build only pieces of the argument (or formulas a replacement or two
-/// away from one), and gives up after
-/// [findProof]'s line limit.
+/// away from one), and gives up after its limit.
 library;
 
+import 'dart:math';
+
 import 'expression.dart';
+import 'proof.dart';
 import 'rules.dart';
 
-/// One line of a proof.
-class ProofStep {
-  const ProofStep(this.line, this.rule, [this.from = const []]);
+/// How many different formulas [findProof] reaches before giving up, unless
+/// told otherwise.
+const defaultSearchLimit = 5000;
 
-  final Expression line;
-
-  /// The rule that justifies the line, or [premiseName].
-  final String rule;
-
-  /// 1-based numbers of the earlier lines the rule was applied to.
-  final List<int> from;
-
-  /// "1, 2, Modus ponens", or "Premise".
-  String get justification => [...from, rule].join(', ');
-}
-
-/// A proof: the premises first, each later line justified by earlier ones,
-/// ending with the conclusion.
-class Proof {
-  const Proof(this.steps);
-
-  final List<ProofStep> steps;
-}
+/// [findProof] also gives up after this long, whatever its limit: a few very
+/// long arguments would otherwise take many minutes.
+const maxSearchTime = Duration(minutes: 1);
 
 /// Searches for a proof of [conclusion] from [premises]; null if none was
-/// found within [maxLines] settled formulas.
+/// found within [limit] formulas. A higher limit can find more proofs, but
+/// takes longer to give up.
 ///
 /// Only call this for valid arguments (see `validity.dart`): for invalid
 /// ones it always searches until the limit.
 Proof? findProof(
   List<Expression> premises,
   Expression conclusion, {
-  int maxLines = 3000,
+  int limit = defaultSearchLimit,
 }) {
   if (premises.isEmpty) return null; // nothing to start from
-  return _ProofSearch(premises, conclusion, maxLines).run();
+  return _ProofSearch(premises, conclusion, limit).run();
 }
 
 /// How a formula was first reached at its cheapest cost.
@@ -76,31 +63,43 @@ class _Derivation {
 }
 
 class _ProofSearch {
-  _ProofSearch(this.premises, this.conclusion, this.maxLines) {
+  _ProofSearch(this.premises, this.conclusion, this.limit) {
     var largest = 0;
     for (final formula in [...premises, conclusion]) {
-      if (_size(formula) > largest) largest = _size(formula);
+      if (formula.size > largest) largest = formula.size;
     }
     _sizeLimit = 2 * largest + 1;
+    // ⊕ and ↔ are short but what they stand for is not, and a proof needs
+    // room to write one out at a time.
+    for (final formula in [...premises, conclusion]) {
+      final size = formula.size + _writingOutAdds(formula);
+      if (size > _sizeLimit) _sizeLimit = size;
+    }
 
     final parts = <Expression>{};
     for (final formula in [...premises, conclusion]) {
-      _collectParts(formula, parts);
+      parts.addAll(formula.parts);
+    }
+    // p ⊕ q and p ↔ q are each other's negation, so a proof about either may
+    // need to build both: p ⊕ q from (p ∨ q) ∧ ¬(p ∧ q), and p ↔ q from both
+    // sides being true, p ∧ q, or both false, ¬p ∧ ¬q.
+    for (final part in parts.toList()) {
+      if (part case Binary(:final operator, :final left, :final right)
+          when operator == BinaryOperator.xor ||
+              operator == BinaryOperator.iff) {
+        final both = Binary(BinaryOperator.and, left, right);
+        parts.addAll([
+          Binary(BinaryOperator.xor, left, right),
+          Binary(BinaryOperator.or, left, right),
+          Not(both),
+          Binary(BinaryOperator.iff, left, right),
+          both,
+          Binary(BinaryOperator.and, Not(left), Not(right)),
+        ]);
+      }
     }
     _targets.addAll(parts);
-    // Also what one or two replacements turn into a part, e.g.
-    // (p → r) ∧ (r → p) for p ↔ r, or q ∨ ¬p for p → q.
-    var frontier = parts;
-    for (var step = 0; step < 2; step++) {
-      frontier = {
-        for (final target in frontier)
-          for (final rule in replacementRules)
-            for (final result in rule.applyAnywhere(target))
-              if (_size(result) <= _sizeLimit && !_targets.contains(result))
-                result,
-      };
-      _targets.addAll(frontier);
-    }
+    _addVariants(parts);
     // Any part ∨ the conclusion, for Addition: from contradictory premises
     // p and ¬p, a proof goes p ∨ C, then C by disjunctive syllogism.
     for (final part in parts) {
@@ -108,14 +107,42 @@ class _ProofSearch {
     }
   }
 
+  /// Adds to [_targets] what one or two replacements turn [parts] into, e.g.
+  /// (p → r) ∧ (r → p) for p ↔ r, or q ∨ ¬p for p → q.
+  ///
+  /// Very long formulas have millions of these, so it stops when they take
+  /// up too much memory or time; the search then makes do with those it has.
+  void _addVariants(Set<Expression> parts) {
+    var room = _maxTargetSize;
+    var frontier = parts;
+    for (var step = 0; step < 2; step++) {
+      final variants = <Expression>{};
+      for (final target in frontier) {
+        for (final rule in replacementRules) {
+          for (final result in rule.applyAnywhere(target)) {
+            if (result.size > _sizeLimit || !_targets.add(result)) continue;
+            variants.add(result);
+            room -= result.size;
+          }
+        }
+        if (room < 0 || _clock.elapsed > maxSearchTime) return;
+      }
+      frontier = variants;
+    }
+  }
+
+  /// The most that all variants in [_targets] may add up to in size. Ordinary
+  /// arguments stay far below this.
+  static const _maxTargetSize = 2000000;
+
   final List<Expression> premises;
   final Expression conclusion;
-  final int maxLines;
+  final int limit;
 
   /// What Addition and Conjunction may build (see the constructor).
   final _targets = <Expression>{};
 
-  late final int _sizeLimit;
+  late int _sizeLimit;
 
   /// Settled formulas: their cheapest derivation is final.
   final _settled = <Expression, _Derivation>{};
@@ -136,7 +163,10 @@ class _ProofSearch {
   /// Conjunction targets, by each of their two sides.
   final _conjunctionTargetsByPart = <Expression, List<Binary>>{};
 
-  final _sizes = <Expression, int>{};
+  final _clock = Stopwatch()..start();
+
+  bool get _outOfBudget =>
+      _settled.length >= limit || _clock.elapsed > maxSearchTime;
 
   Proof? run() {
     for (final target in _targets) {
@@ -163,15 +193,14 @@ class _ProofSearch {
         _settled[conclusion] = derivation;
         break;
       }
-      if (_next.isEmpty || _settled.length >= maxLines) return null;
-      final level = _next.entries.toList()
-        ..sort((a, b) => a.value.hAdd.compareTo(b.value.hAdd));
+      if (_next.isEmpty || _outOfBudget) return null;
+      final level = _byCost(_next);
       _next = {};
       for (final MapEntry(key: formula, value: derivation) in level) {
         if (_settled.containsKey(formula)) continue;
         _settle(formula, derivation);
         if (_next.containsKey(conclusion)) break;
-        if (_settled.length >= maxLines) return null;
+        if (_outOfBudget) return null;
       }
     }
     return _extractProof();
@@ -208,7 +237,7 @@ class _ProofSearch {
   /// Records a way to reach [formula] from settled [from] lines, if it is
   /// within the limits and beats what is known.
   void _offer(Expression formula, String rule, List<Expression> from) {
-    if (_settled.containsKey(formula) || _size(formula) > _sizeLimit) return;
+    if (_settled.containsKey(formula) || formula.size > _sizeLimit) return;
     var hMax = 0, hAdd = 1;
     for (final line in from) {
       final d = _settled[line]!;
@@ -219,8 +248,28 @@ class _ProofSearch {
     final known = _next[formula];
     if (known == null || derivation.hAdd < known.hAdd) {
       _next[formula] = derivation;
+      if (_next.length > 2 * limit) _pruneNext();
     }
   }
+
+  /// Forgets the formulas of the next level that the limit would never let
+  /// the search get to, to save memory. Loses no proofs: later offers can
+  /// only push them further back, and a cheaper way to one offers it again.
+  void _pruneNext() {
+    final kept = _byCost(_next).take(limit - _settled.length + 1);
+    _next = Map.fromEntries([
+      ...kept,
+      // Reached, so the search is about to end with it.
+      if (_next[conclusion] case final derivation?)
+        MapEntry(conclusion, derivation),
+    ]);
+  }
+
+  static List<MapEntry<Expression, _Derivation>> _byCost(
+    Map<Expression, _Derivation> level,
+  ) =>
+      level.entries.toList()
+        ..sort((a, b) => a.value.hAdd.compareTo(b.value.hAdd));
 
   void _index(Expression f) {
     void add<K>(Map<K, List<Expression>> map, K key) =>
@@ -321,59 +370,16 @@ class _ProofSearch {
     return Proof(steps);
   }
 
-  int _size(Expression e) => _sizes[e] ??= switch (e) {
-    Variable() || Constant() => 1,
-    Not(:final operand) => 1 + _size(operand),
-    Binary(:final left, :final right) => 1 + _size(left) + _size(right),
+  /// The most that [e] grows by writing out one of its p ↔ q as
+  /// (p ∧ q) ∨ (¬p ∧ ¬q), or one p ⊕ q as the negation of that.
+  static int _writingOutAdds(Expression e) => switch (e) {
+    Variable() || Constant() => 0,
+    Not(:final operand) => _writingOutAdds(operand),
+    Binary(:final operator, :final left, :final right) => [
+      _writingOutAdds(left),
+      _writingOutAdds(right),
+      if (operator == BinaryOperator.iff) 4 + left.size + right.size,
+      if (operator == BinaryOperator.xor) 5 + left.size + right.size,
+    ].reduce(max),
   };
-
-  static void _collectParts(Expression e, Set<Expression> into) {
-    into.add(e);
-    switch (e) {
-      case Not(:final operand):
-        _collectParts(operand, into);
-      case Binary(:final left, :final right):
-        _collectParts(left, into);
-        _collectParts(right, into);
-      case Variable() || Constant():
-        break;
-    }
-  }
-}
-
-/// Checks [proof] line by line: its premise lines are all from
-/// [premises], every other line follows from the earlier lines it cites
-/// by the rule it names, and [conclusion] is one of its lines (the last,
-/// unless it is a premise).
-///
-/// Independent of the search, so it can also check proofs from elsewhere.
-bool checkProof(Proof proof, List<Expression> premises, Expression conclusion) {
-  final steps = proof.steps;
-  if (steps.isEmpty || !steps.any((s) => s.line == conclusion)) return false;
-  for (final (i, step) in steps.indexed) {
-    if (step.rule == premiseName) {
-      if (!premises.contains(step.line) || step.from.isNotEmpty) return false;
-      continue;
-    }
-    // Cited lines must come earlier.
-    if (step.from.any((n) => n < 1 || n > i)) return false;
-    final from = [for (final n in step.from) steps[n - 1].line];
-    final parts = <Expression>{};
-    _ProofSearch._collectParts(step.line, parts);
-    final justified =
-        inferenceRules.any(
-          (rule) =>
-              rule.name == step.rule &&
-              rule.arity == from.length &&
-              rule.derive(from, targets: parts).contains(step.line),
-        ) ||
-        (from.length == 1 &&
-            replacementRules.any(
-              (rule) =>
-                  rule.name == step.rule &&
-                  rule.applyAnywhere(from.single).contains(step.line),
-            ));
-    if (!justified) return false;
-  }
-  return true;
 }

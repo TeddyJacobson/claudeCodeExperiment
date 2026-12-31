@@ -21,7 +21,9 @@ logic problems. The web build still works but is secondary.
   swipe-to-delete and editor frame (name, back arrow, Save, unsaved-changes
   check) as the Truth Table tab. Enter any number of premises and
   one conclusion, in fields that work like the truth table's (symbol
-  buttons, live parse errors); they are saved with the argument.
+  buttons, live parse errors). Saving keeps them, along with the
+  proof (and Claude's explanation of it) if there is one, for when the
+  argument is reopened.
   **Generate proof** checks the argument with a truth table: an invalid
   argument gets a counterexample (truth values that make every premise
   true and the conclusion false); a valid one gets a step-by-step proof
@@ -38,18 +40,41 @@ logic problems. The web build still works but is secondary.
   tables.
 - **Bottom navigation bar** – Truth Table, Direct Proof and Settings
   tabs.
-- **Settings** – theme (Light, Dark, or Default to follow the phone) and
+- **Settings** – theme (Light, Dark, or System to follow the phone) and
   whether truth values show as T/F or 1/0. The 1/0 choice applies to the
   table values, column headers, summary chips and the True/False symbol
-  buttons. Both settings are saved on the device and restored at launch.
+  buttons. **Proof Search Limit** sets how many formulas the proof search
+  tries before it gives up. All settings are
+  saved on the device and restored at launch.
   Settings also has **Delete all truth tables** and **Delete all
   arguments**, which warn that the data will be permanently lost before
   deleting anything.
+- **Gen AI features** *(in progress)* – off by default. Turning them on in
+  Settings adds a place to enter your own Claude API key (from the
+  [Claude Console](https://platform.claude.com)), and these options:
+  - **Explain proofs** – adds an **Explain proof** button under each
+    proof. Claude then explains the steps in plain language. It is only
+    asked when you tap the button, and each answer uses a little of your
+    API credit.
+  - **Find proofs with** hMax or Claude – hMax is the built-in search.
+    With Claude, **Generate proof** has Claude write the proof instead,
+    using the same rules and shown in the same table, marked as deduced
+    by Claude because its steps may be wrong. Validity is always checked
+    with a truth table. Turning Gen AI features off removes saved proofs
+    that Claude wrote (after a warning).
+  - **Compare hMax and Claude** – has both prove the same five arguments
+    and shows how long each took and whether every step of its proof was
+    correct. Claude's times include the trip over the internet.
 - **Syntax help** – the ? button in either editor lists every connective
   and the ways to type it.
 
-Everything is stored only on the device (with `shared_preferences`); the
-app makes no network requests.
+Everything is stored only on the device. The app goes online only when you
+tap a button that asks Claude, which sends that argument or proof and
+your API key to the Claude API. Settings and saved items use `shared_preferences`. The
+Claude API key is kept apart: on Android it is encrypted with a key held
+by the Android Keystore (`flutter_secure_storage`) and left out of
+backups, and on the web it is never saved, only kept until the page
+closes.
 
 Propositions can be typed with a normal keyboard or with the symbol buttons:
 
@@ -80,18 +105,25 @@ lib/
     truth_table.dart        Builds and classifies truth tables
     validity.dart           Valid / invalid (with counterexample) check
     rules.dart              Rules of inference and replacement
-    proof_search.dart       Proof search (hMax) and proof checker
+    proof.dart              A proof, and the checker that judges one
+    proof_search.dart       Finds proofs (hMax)
+  ai/
+    claude_client.dart      Asks the Claude API a question
+    proof_explainer.dart    What Claude is told when explaining a proof
+    proof_writer.dart       What Claude is told when writing a proof
+    comparison.dart         Times and scores hMax and Claude
   ui/
     screens/                Full pages (home shell with nav bar, the
                             shared saved list, truth table and argument
-                            editors, settings)
+                            editors, settings, hMax vs Claude)
     widgets/                Reusable pieces (editor frame, proposition
                             field and field list, symbol bar, truth table
-                            and ruled tables, scroll view, syntax help and
-                            rules dialogs)
+                            and ruled tables, proof result, scroll view,
+                            settings rows, syntax help and rules dialogs)
     models/                 UI state and saved data (proposition fields,
-                            app settings, a generic saved-item library
-                            with one subclass per feature, device storage)
+                            app settings, the API key, a generic
+                            saved-item library with one subclass per
+                            feature, device storage)
     theme/                  Colours and fonts
     utils/                  Small helpers (text insertion, T/F highlighting,
                             "last edited" labels, shortening long names)

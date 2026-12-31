@@ -99,6 +99,16 @@ sealed class Expression {
     return result;
   }
 
+  /// This expression and everything it is made of, down to the variables.
+  Set<Expression> get parts => {
+    this,
+    ...switch (this) {
+      Variable() || Constant() => const <Expression>{},
+      Not(:final operand) => operand.parts,
+      Binary(:final left, :final right) => {...left.parts, ...right.parts},
+    },
+  };
+
   void _collectVariables(Set<String> into);
   void _collectCompound(List<Expression> into);
 
@@ -106,27 +116,22 @@ sealed class Expression {
   static String _wrap(Expression child, {required bool parenthesize}) =>
       parenthesize ? '($child)' : child.toString();
 
-  /// Each expression's printed form, computed once. Expressions are
-  /// immutable, and equality and hashing use the printed form, so caching
-  /// it keeps comparisons cheap (the proof search makes a great many).
-  static final _printed = Expando<String>('printed');
-
-  /// The expression in standard logic symbols with minimal parentheses.
+  /// The expression in standard logic symbols with minimal parentheses. Two
+  /// expressions print identically exactly when they are equal.
   @override
-  String toString() => _printed[this] ??= _print();
+  String toString();
 
-  /// Builds the printed form; see [toString].
-  String _print();
+  /// How many variables, constants and connectives this is made of.
+  int get size;
 
-  // Two expressions are equal when they print identically. Printing is
-  // canonical (fixed symbols, minimal parentheses), so this is a cheap and
-  // reliable way to de-duplicate repeated sub-expressions in a truth table.
+  // Expressions are equal when they have the same structure. The proof search
+  // compares and holds a great many, so compound ones work out their hash and
+  // size once, from their parts; keeping any text instead used gigabytes.
   @override
-  bool operator ==(Object other) =>
-      other is Expression && other.toString() == toString();
+  bool operator ==(Object other);
 
   @override
-  int get hashCode => toString().hashCode;
+  int get hashCode;
 }
 
 /// An atomic proposition such as `p` or `q1`.
@@ -154,7 +159,16 @@ final class Variable extends Expression {
   void _collectCompound(List<Expression> into) {}
 
   @override
-  String _print() => name;
+  String toString() => name;
+
+  @override
+  int get size => 1;
+
+  @override
+  bool operator ==(Object other) => other is Variable && other.name == name;
+
+  @override
+  int get hashCode => name.hashCode;
 }
 
 /// The constants True (`T`) and False (`F`).
@@ -176,14 +190,36 @@ final class Constant extends Expression {
   void _collectCompound(List<Expression> into) {}
 
   @override
-  String _print() => value ? 'T' : 'F';
+  String toString() => value ? 'T' : 'F';
+
+  @override
+  int get size => 1;
+
+  @override
+  bool operator ==(Object other) => other is Constant && other.value == value;
+
+  @override
+  int get hashCode => value.hashCode;
 }
 
 /// Negation: `¬operand`.
 final class Not extends Expression {
-  const Not(this.operand);
+  Not(this.operand)
+    : size = operand.size + 1,
+      hashCode = Object.hash(Not, operand.hashCode);
 
   final Expression operand;
+
+  @override
+  final int size;
+
+  @override
+  final int hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(other, this) ||
+      other is Not && other.hashCode == hashCode && other.operand == operand;
 
   @override
   bool evaluate(Map<String, bool> assignment) => !operand.evaluate(assignment);
@@ -201,17 +237,34 @@ final class Not extends Expression {
   }
 
   @override
-  String _print() =>
+  String toString() =>
       '¬${Expression._wrap(operand, parenthesize: operand.precedence < Precedence.not)}';
 }
 
 /// A binary connective applied to two operands, e.g. `p ∧ q`.
 final class Binary extends Expression {
-  const Binary(this.operator, this.left, this.right);
+  Binary(this.operator, this.left, this.right)
+    : size = left.size + right.size + 1,
+      hashCode = Object.hash(operator, left.hashCode, right.hashCode);
 
   final BinaryOperator operator;
   final Expression left;
   final Expression right;
+
+  @override
+  final int size;
+
+  @override
+  final int hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(other, this) ||
+      other is Binary &&
+          other.hashCode == hashCode &&
+          other.operator == operator &&
+          other.left == left &&
+          other.right == right;
 
   @override
   bool evaluate(Map<String, bool> assignment) =>
@@ -234,7 +287,7 @@ final class Binary extends Expression {
   }
 
   @override
-  String _print() {
+  String toString() {
     final leftNeedsParens = _needsParens(
       left,
       groupingSide: !operator.rightAssociative,

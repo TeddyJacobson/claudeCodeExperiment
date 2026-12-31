@@ -22,4 +22,14 @@ class ArgumentLibrary extends SavedLibrary<SavedArgument> {
     await library.restore();
     return library;
   }
+
+  /// The saved arguments whose proof was written by Claude.
+  List<SavedArgument> get provedByClaude => [
+    for (final argument in items)
+      if (argument.proof?.byClaude ?? false) argument,
+  ];
+
+  /// Removes the proofs Claude wrote, keeping the arguments themselves.
+  void removeClaudeProofs() =>
+      saveAll([for (final argument in provedByClaude) argument.withoutProof()]);
 }

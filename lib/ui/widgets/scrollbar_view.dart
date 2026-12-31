@@ -7,7 +7,7 @@ import 'package:flutter/material.dart';
 /// when the content is actually larger than the viewport.
 ///
 /// Used for the editor page (vertical), wide tables inside it
-/// (horizontal) and, via [ScrollbarView.builder], the saved tables list.
+/// (horizontal), Settings and, via [ScrollbarView.builder], the saved lists.
 ///
 /// The widget owns its own [ScrollController]. A [Scrollbar] without one
 /// falls back to the PrimaryScrollController, which throws "The Scrollbar's

@@ -27,11 +27,16 @@ const int maxPropositionLength = 250;
 /// Parses a single proposition, e.g. `p -> (q & ~r)`.
 ///
 /// Throws a [ParseException] describing the first problem found.
-Expression parseProposition(String source) {
-  if (source.length > maxPropositionLength) {
-    throw const ParseException(
-      'Proposition is too long (max $maxPropositionLength characters)',
-      column: maxPropositionLength,
+/// [maxLength] is only for text the app wrote itself, such as proof lines,
+/// which can outgrow what a user may type.
+Expression parseProposition(
+  String source, {
+  int maxLength = maxPropositionLength,
+}) {
+  if (source.length > maxLength) {
+    throw ParseException(
+      'Proposition is too long (max $maxLength characters)',
+      column: maxLength,
     );
   }
   return _Parser(tokenize(source)).parseAll();

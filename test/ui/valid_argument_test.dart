@@ -1,3 +1,6 @@
+import 'package:discrete_math_solver/logic/parser.dart';
+import 'package:discrete_math_solver/logic/proof.dart';
+import 'package:discrete_math_solver/logic/proof_search.dart';
 import 'package:discrete_math_solver/logic/rules.dart';
 import 'package:discrete_math_solver/main.dart';
 import 'package:discrete_math_solver/ui/models/argument_library.dart';
@@ -205,6 +208,56 @@ void main() {
       expect(find.text('Valid argument'), findsNothing);
     });
 
+    testWidgets('a proof is saved and shown again on reopening', (
+      tester,
+    ) async {
+      await enter(tester, ['p -> q', 'p'], 'q');
+      await tapAndSettle(tester, find.text('Save'));
+      expect(arguments.items.single.proof, isNull);
+
+      // A new proof counts as a change, so leaving offers to save it.
+      await tester.ensureVisible(button());
+      await tapAndSettle(tester, button());
+      await tapAndSettle(tester, find.byType(BackButton));
+      expect(find.text('Unsaved changes'), findsOneWidget);
+      await tapAndSettle(tester, find.widgetWithText(FilledButton, 'Save'));
+
+      await tapAndSettle(tester, find.text('Untitled'));
+      expect(find.text('Valid argument'), findsOneWidget);
+      expect(find.text('1, 2, Modus ponens'), findsOneWidget);
+
+      // Generating the same proof again changes nothing.
+      await tester.ensureVisible(button());
+      await tapAndSettle(tester, button());
+      await tapAndSettle(tester, find.byType(BackButton));
+      expect(find.text('Unsaved changes'), findsNothing);
+
+      // Saving after an edit drops the proof, which no longer fits.
+      await tapAndSettle(tester, find.text('Untitled'));
+      await tester.enterText(field('Conclusion'), 'q || r');
+      await tapAndSettle(tester, find.text('Save'));
+      expect(arguments.items.single.proof, isNull);
+    });
+
+    testWidgets('a saved proof that does not fit is not shown', (tester) async {
+      arguments.save(
+        SavedArgument(
+          id: 'a',
+          name: 'Damaged',
+          premises: const ['p'],
+          conclusion: 'q',
+          proof: Proof([
+            ProofStep(parseProposition('p'), premiseName),
+            ProofStep(parseProposition('q'), 'Simplification', const [1]),
+          ]),
+          lastEdited: DateTime.now(),
+        ),
+      );
+      await openTab(tester);
+      await tapAndSettle(tester, find.text('Damaged'));
+      expect(find.text('Valid argument'), findsNothing);
+    });
+
     testWidgets('a longer proof fits on a phone', (tester) async {
       await enter(tester, ['~p & q', 'r -> p', '~r -> s', 's -> t'], 't');
       await tester.ensureVisible(button());
@@ -268,6 +321,7 @@ void main() {
   });
 
   testWidgets('Settings can delete all arguments', (tester) async {
+    usePhoneScreen(tester);
     for (final id in ['a', 'b']) {
       arguments.save(
         SavedArgument(id: id, name: id, lastEdited: DateTime.now()),
@@ -284,12 +338,18 @@ void main() {
 
   test('saved arguments come back on the next load', () async {
     SharedPreferences.setMockInitialValues({});
+    final proof = findProof([
+      parseProposition('p'),
+      parseProposition('p -> q'),
+    ], parseProposition('q'));
     (await ArgumentLibrary.load()).save(
       SavedArgument(
         id: 'a',
         name: 'Kept',
         premises: const ['p', 'p -> q'],
         conclusion: 'q',
+        proof: proof,
+        explanation: 'Because.',
         lastEdited: DateTime(2026, 12),
       ),
     );
@@ -297,10 +357,12 @@ void main() {
     expect(reloaded.name, 'Kept');
     expect(reloaded.premises, ['p', 'p -> q']);
     expect(reloaded.conclusion, 'q');
+    expect('${reloaded.proof}', '$proof');
+    expect(reloaded.explanation, 'Because.');
     expect(reloaded.lastEdited, DateTime(2026, 12));
   });
 
-  test('entries saved before premises existed still load', () {
+  test('entries saved by earlier versions, or with a bad proof, load', () {
     final old = SavedArgument.fromJson({
       'id': 'b',
       'name': 'Old',
@@ -308,5 +370,19 @@ void main() {
     });
     expect(old.premises, isEmpty);
     expect(old.conclusion, isEmpty);
+    expect(old.proof, isNull);
+
+    for (final bad in [
+      'oops',
+      [1],
+      [
+        {'line': 'p &', 'rule': 'x', 'from': <int>[]},
+      ],
+    ]) {
+      final json = old.toJson()..['proof'] = bad;
+      final loaded = SavedArgument.fromJson(json);
+      expect(loaded.name, 'Old');
+      expect(loaded.proof, isNull);
+    }
   });
 }

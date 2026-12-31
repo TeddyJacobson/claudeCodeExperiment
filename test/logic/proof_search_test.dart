@@ -1,17 +1,25 @@
+import 'dart:convert';
+
 import 'package:discrete_math_solver/logic/expression.dart';
 import 'package:discrete_math_solver/logic/parser.dart';
+import 'package:discrete_math_solver/logic/proof.dart';
 import 'package:discrete_math_solver/logic/proof_search.dart';
+import 'package:discrete_math_solver/logic/validity.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Expression e(String text) => parseProposition(text);
 
-/// Finds a proof and checks it line by line.
+/// Finds a proof, and checks it line by line and that storing it as JSON
+/// loses nothing.
 Proof prove(List<String> premises, String conclusion) {
   final ps = [for (final p in premises) e(p)];
   final proof = findProof(ps, e(conclusion));
   expect(proof, isNotNull, reason: '$premises ∴ $conclusion');
   expect(checkProof(proof!, ps, e(conclusion)), isTrue);
   expect(proof.steps.last.line, e(conclusion));
+  final stored = Proof.fromJson(jsonDecode(jsonEncode(proof)) as List);
+  expect('$stored', '$proof');
+  expect(checkProof(stored, ps, e(conclusion)), isTrue);
   return proof;
 }
 
@@ -44,6 +52,42 @@ void main() {
     prove(['~p & q', 'r -> p', '~r -> s', 's -> t'], 't');
   });
 
+  test('every connective can be used and concluded', () {
+    // Everything that follows from p ∘ q and one side's truth value, or that
+    // both sides' truth values say about p ∘ q.
+    const literals = ['p', '~p', 'q', '~q'];
+    var proved = 0;
+    for (final op in ['&', '||', 'xor', 'nand', '->', '<->']) {
+      for (final (premises, conclusion) in [
+        for (final whole in ['p $op q', '~(p $op q)'])
+          for (final given in literals)
+            for (final goal in literals) ([whole, given], goal),
+        for (final p in ['p', '~p'])
+          for (final q in ['q', '~q'])
+            for (final goal in ['p $op q', '~(p $op q)']) ([p, q], goal),
+      ]) {
+        final ps = [for (final p in premises) e(p)];
+        if (checkValidity(ps, e(conclusion)) is! Valid) continue;
+        prove(premises, conclusion);
+        proved++;
+      }
+    }
+    expect(proved, greaterThan(80));
+  });
+
+  test('XOR proofs beyond the basics', () {
+    prove(['p xor q'], 'q xor p');
+    prove(['p xor q'], 'p || q');
+    prove(['p xor q', 'q -> r', '~p'], 'r');
+    prove(['p xor ~q'], '~(p xor q)');
+  });
+
+  test('proofs with lines longer than a user may type can be stored', () {
+    final long = [for (var i = 0; i < 22; i++) 'variable$i'].join('&');
+    final proof = prove(['~~($long)'], long);
+    expect(proof.steps.first.line.toString().length, greaterThan(250));
+  });
+
   test('a conclusion that is already a premise needs no steps', () {
     final proof = prove(['p', 'q'], 'q');
     expect(proof.steps, hasLength(2));
@@ -55,8 +99,19 @@ void main() {
 
   test('gives up (null) rather than running forever', () {
     // Invalid, so no proof exists; the search must still stop.
-    expect(findProof([e('p -> q'), e('q')], e('p'), maxLines: 500), isNull);
+    expect(findProof([e('p -> q'), e('q')], e('p'), limit: 500), isNull);
     expect(findProof([], e('p || ~p')), isNull);
+  });
+
+  test('the checker allows any citing order and reversed equivalences', () {
+    final premises = [e('p -> q'), e('p')];
+    final proof = Proof([
+      ProofStep(premises[0], 'Premise'),
+      ProofStep(premises[1], 'Premise'),
+      ProofStep(e('q'), 'Modus ponens', const [2, 1]),
+      ProofStep(e('q & q'), 'Tautology', const [3]),
+    ]);
+    expect(checkProof(proof, premises, e('q & q')), isTrue);
   });
 
   test('the checker rejects broken proofs', () {
@@ -82,4 +137,20 @@ void main() {
     ]);
     expect(checkProof(forward, premises, e('q')), isFalse);
   });
+
+  // Formulas this long once used gigabytes of memory, crashing the app
+  // before the search had even begun.
+  for (final symbol in ['⊕', '↔', '∨']) {
+    test('the longest formulas of $symbol do not run away', () {
+      final longest = [for (var i = 0; i < 125; i++) 'pqrst'[i % 5]]
+          .join(symbol);
+      final clock = Stopwatch()..start();
+      findProof(
+        [parseProposition(longest)],
+        parseProposition('p & ~p'),
+        limit: 20,
+      );
+      expect(clock.elapsed, lessThan(const Duration(seconds: 20)));
+    });
+  }
 }

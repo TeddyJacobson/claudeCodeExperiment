@@ -43,7 +43,7 @@ void main() {
     expect(find.text('Create new'), findsOneWidget);
   });
 
-  testWidgets('theme choice: Light, Dark and Default (phone)', (tester) async {
+  testWidgets('theme choice: Light, Dark and System (phone)', (tester) async {
     // Tests start with the platform in light mode.
     await tester.pumpWidget(const DiscreteMathApp());
     await openSettings(tester);
@@ -60,10 +60,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(currentBrightness(tester), Brightness.light);
 
-    // Default goes back to following the phone, which is now dark.
+    // System goes back to following the phone, which is now dark.
     tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
     addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
-    await tester.tap(find.text('Default'));
+    await tester.tap(find.text('System'));
     await tester.pumpAndSettle();
     expect(themeButton().selected, {ThemeMode.system});
     expect(currentBrightness(tester), Brightness.dark);
@@ -73,9 +73,24 @@ void main() {
     usePhoneScreen(tester);
     tester.platformDispatcher.textScaleFactorTestValue = 1.5;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    await tester.pumpWidget(const DiscreteMathApp());
+    // With AI on, the most settings there can be.
+    final settings = AppSettings(aiEnabled: true);
+    addTearDown(settings.dispose);
+    await tester.pumpWidget(DiscreteMathApp(settings: settings));
     await openSettings(tester);
     expect(tester.takeException(), isNull); // no overflow
+
+    // Too tall for the screen now, so it scrolls, with a scrollbar.
+    final bar = find.descendant(
+      of: find.byType(SettingsScreen),
+      matching: find.byType(Scrollbar),
+    );
+    expect(tester.widget<Scrollbar>(bar).thumbVisibility, isTrue);
+    final lastTile = find.text('Delete all arguments');
+    expect(lastTile.hitTestable(), findsNothing);
+    await tester.ensureVisible(lastTile);
+    await tester.pumpAndSettle();
+    expect(lastTile.hitTestable(), findsOneWidget);
   });
 
   testWidgets('starts in dark mode when the phone is in dark mode', (

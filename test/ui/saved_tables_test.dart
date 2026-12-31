@@ -229,6 +229,7 @@ void main() {
   });
 
   testWidgets('Settings can delete all tables after a warning', (tester) async {
+    usePhoneScreen(tester);
     for (final id in ['a', 'b', 'c']) {
       library.save(
         SavedTable(

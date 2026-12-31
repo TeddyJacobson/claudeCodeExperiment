@@ -2,13 +2,17 @@ import 'package:flutter/material.dart';
 
 import '../models/app_settings.dart';
 import '../models/argument_library.dart';
-import '../models/notifier_scope.dart';
-import '../models/saved_library.dart';
 import '../models/table_library.dart';
 import '../theme/truth_colors.dart';
+import '../widgets/ai_settings.dart';
+import '../widgets/choice_setting.dart';
+import '../widgets/delete_all_tile.dart';
+import '../widgets/scrollbar_view.dart';
+import '../widgets/search_limit_tile.dart';
 
 /// App-wide choices: theme (light, dark, or the phone's default) and how
-/// truth values are shown (T/F or 1/0), plus deleting all saved items.
+/// truth values are shown (T/F or 1/0), the search limit, the opt-in Gen AI
+/// features, and deleting all saved items.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
@@ -30,167 +34,55 @@ class SettingsScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
-      body: ListView(
+      // The scrollbar shows only when the settings don't all fit.
+      body: ScrollbarView(
         padding: const EdgeInsets.symmetric(vertical: 8),
-        children: [
-          _ChoiceSetting<ThemeMode>(
-            icon: Icons.brightness_6_outlined,
-            title: 'Theme',
-            options: const [
-              (ThemeMode.light, Text('Light')),
-              (ThemeMode.dark, Text('Dark')),
-              // Default follows the phone's own light/dark setting.
-              (ThemeMode.system, Text('Default')),
-            ],
-            selected: settings.themeMode,
-            onChanged: (mode) => settings.themeMode = mode,
-          ),
-          _ChoiceSetting<bool>(
-            icon: Icons.looks_one_outlined,
-            title: 'Truth values',
-            options: [
-              (false, valuesLabel('T', 'F')),
-              (true, valuesLabel('1', '0')),
-            ],
-            selected: settings.useBinary,
-            onChanged: (binary) => settings.useBinary = binary,
-          ),
-          const Divider(),
-          // Points out the gentler, one-at-a-time way to delete first.
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-            child: Text(
-              'Swipe a saved truth table or argument to the left to delete '
-              'it, or delete them all with the options below:',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                fontStyle: FontStyle.italic,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ChoiceSetting<ThemeMode>(
+              icon: Icons.brightness_6_outlined,
+              title: 'Theme',
+              options: const [
+                (ThemeMode.light, Text('Light')),
+                (ThemeMode.dark, Text('Dark')),
+                // System follows the phone's own light/dark setting.
+                (ThemeMode.system, Text('System')),
+              ],
+              selected: settings.themeMode,
+              onChanged: (mode) => settings.themeMode = mode,
+            ),
+            ChoiceSetting<bool>(
+              icon: Icons.looks_one_outlined,
+              title: 'Truth values',
+              options: [
+                (false, valuesLabel('T', 'F')),
+                (true, valuesLabel('1', '0')),
+              ],
+              selected: settings.useBinary,
+              onChanged: (binary) => settings.useBinary = binary,
+            ),
+            const SearchLimitTile(),
+            const Divider(),
+            const AiSettings(),
+            const Divider(),
+            // Points out the gentler, one-at-a-time way to delete first.
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+              child: Text(
+                'Swipe a saved truth table or argument to the left to delete '
+                'it, or delete them all with the options below:',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  fontStyle: FontStyle.italic,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
-          ),
-          const _DeleteAllTile<TableLibrary>(noun: 'truth table'),
-          const _DeleteAllTile<ArgumentLibrary>(noun: 'argument'),
-        ],
-      ),
-    );
-  }
-}
-
-/// One setting: an icon and title, with a full-width choice of [options]
-/// underneath.
-///
-/// The buttons sit below the title rather than beside it so they never run
-/// out of room on a narrow phone or with a large system font size.
-class _ChoiceSetting<T> extends StatelessWidget {
-  const _ChoiceSetting({
-    required this.icon,
-    required this.title,
-    required this.options,
-    required this.selected,
-    required this.onChanged,
-  });
-
-  final IconData icon;
-  final String title;
-
-  /// (value, label) for each button, in display order.
-  final List<(T, Widget)> options;
-  final T selected;
-  final ValueChanged<T> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Icon(icon),
-              const SizedBox(width: 16),
-              Text(title, style: Theme.of(context).textTheme.titleMedium),
-            ],
-          ),
-          const SizedBox(height: 8),
-          SegmentedButton<T>(
-            showSelectedIcon: false,
-            segments: [
-              for (final (value, label) in options)
-                ButtonSegment(value: value, label: label),
-            ],
-            selected: {selected},
-            onSelectionChanged: (s) => onChanged(s.first),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Deletes every item in library [L] after a warning. Destructive, so it is
-/// red and always asks first; disabled when there is nothing to delete.
-class _DeleteAllTile<L extends SavedLibrary> extends StatelessWidget {
-  const _DeleteAllTile({required this.noun});
-
-  /// What the library holds, singular ("truth table").
-  final String noun;
-
-  /// "1 truth table" style wording: [noun], made plural unless [count] is 1.
-  String _nouns(int count) => count == 1 ? noun : '${noun}s';
-
-  /// Asks for confirmation, then deletes everything.
-  Future<void> _confirm(BuildContext context, L library) async {
-    final count = library.items.length;
-    final colors = Theme.of(context).colorScheme;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        icon: Icon(Icons.warning_amber_rounded, color: colors.error),
-        title: Text('Delete all ${_nouns(2)}?'),
-        content: Text(
-          'All $count saved ${_nouns(count)} will be permanently deleted '
-          "from this device. You will lose all of this data and it can't be "
-          'undone.',
+            const DeleteAllTile<TableLibrary>(noun: 'truth table'),
+            const DeleteAllTile<ArgumentLibrary>(noun: 'argument'),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: colors.error,
-              foregroundColor: colors.onError,
-            ),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete all'),
-          ),
-        ],
       ),
-    );
-    if (confirmed != true || !context.mounted) return;
-    library.deleteAll();
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('Deleted all ${_nouns(2)}')));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final library = NotifierScope.of<L>(context);
-    final count = library.items.length;
-    // Red while there is something to delete; null lets the disabled row
-    // grey out normally.
-    final error = count > 0 ? Theme.of(context).colorScheme.error : null;
-    return ListTile(
-      enabled: count > 0,
-      leading: Icon(Icons.delete_forever_outlined, color: error),
-      title: Text('Delete all ${_nouns(2)}', style: TextStyle(color: error)),
-      subtitle: Text(
-        count == 0 ? 'No saved ${_nouns(2)}' : '$count saved ${_nouns(count)}',
-      ),
-      onTap: () => _confirm(context, library),
     );
   }
 }

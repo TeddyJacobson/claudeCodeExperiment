@@ -58,8 +58,13 @@ abstract class SavedLibrary<T extends SavedItem> extends ChangeNotifier {
         ..sort((a, b) => b.lastEdited.compareTo(a.lastEdited));
 
   /// Adds [item], or replaces the saved one with the same id.
-  void save(T item) {
-    _items[item.id] = item;
+  void save(T item) => saveAll([item]);
+
+  /// [save]s every one of [items] at once.
+  void saveAll(Iterable<T> items) {
+    for (final item in items) {
+      _items[item.id] = item;
+    }
     _changed();
   }
 
