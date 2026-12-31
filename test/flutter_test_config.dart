@@ -6,7 +6,7 @@ import 'package:discrete_math_solver/ui/utils/background_search.dart';
 /// Runs before every test file. Widget tests use a fake clock that never
 /// waits for real background work, so they search directly.
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
-  findProofInBackground = (premises, conclusion, limits) async =>
-      findProof(premises, conclusion, limits: limits);
+  findProofInBackground = (premises, conclusion, limit) async =>
+      findProof(premises, conclusion, limit: limit);
   await testMain();
 }

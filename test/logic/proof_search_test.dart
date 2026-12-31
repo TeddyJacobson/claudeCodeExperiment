@@ -98,14 +98,7 @@ void main() {
 
   test('gives up (null) rather than running forever', () {
     // Invalid, so no proof exists; the search must still stop.
-    expect(
-      findProof(
-        [e('p -> q'), e('q')],
-        e('p'),
-        limits: const SearchLimits(formulas: 500),
-      ),
-      isNull,
-    );
+    expect(findProof([e('p -> q'), e('q')], e('p'), limit: 500), isNull);
     expect(findProof([], e('p || ~p')), isNull);
   });
 

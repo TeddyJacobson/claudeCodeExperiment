@@ -17,7 +17,7 @@ class AppSettings extends ChangeNotifier {
     this._aiEnabled = false,
     this._explainProofs = false,
     this._claudeProofs = false,
-    this._searchLimits = const SearchLimits(),
+    this._searchLimit = defaultSearchLimit,
   });
 
   /// The app's settings (provided by a [NotifierScope] at the root).
@@ -35,12 +35,16 @@ class AppSettings extends ChangeNotifier {
   static const _aiKey = 'ai_enabled';
   static const _explainKey = 'ai_explain_proofs';
   static const _claudeProofsKey = 'ai_claude_proofs';
-  static const _formulasKey = 'search_formulas';
-  static const _sizeFactorKey = 'search_size_factor';
+  static const _searchLimitKey = 'search_formulas';
 
-  /// The choices for each of [searchLimits], defaults included.
-  static const formulaOptions = [1000, 2500, 5000, 10000, 20000];
-  static const sizeFactorOptions = [1.0, 1.25, 1.5, 2.0];
+  /// The choices for [searchLimit].
+  static const searchLimitOptions = [
+    1000,
+    2500,
+    defaultSearchLimit,
+    10000,
+    20000,
+  ];
 
   /// Where changes are saved; null means they are kept in memory only.
   SharedPreferences? _prefs;
@@ -55,27 +59,17 @@ class AppSettings extends ChangeNotifier {
       'dark' => ThemeMode.dark,
       _ => ThemeMode.system,
     };
+    final searchLimit = prefs.getInt(_searchLimitKey);
     return AppSettings(
       themeMode: themeMode,
       useBinary: prefs.getBool(_binaryKey) ?? false,
       aiEnabled: prefs.getBool(_aiKey) ?? false,
       explainProofs: prefs.getBool(_explainKey) ?? false,
       claudeProofs: prefs.getBool(_claudeProofsKey) ?? false,
-      searchLimits: _readLimits(prefs),
+      searchLimit: searchLimitOptions.contains(searchLimit)
+          ? searchLimit!
+          : defaultSearchLimit,
     ).._prefs = prefs;
-  }
-
-  /// The saved limits, with the default for any that is not an option.
-  static SearchLimits _readLimits(SharedPreferences prefs) {
-    const usual = SearchLimits();
-    final formulas = prefs.getInt(_formulasKey);
-    final sizeFactor = prefs.getDouble(_sizeFactorKey);
-    return SearchLimits(
-      formulas: formulaOptions.contains(formulas) ? formulas! : usual.formulas,
-      sizeFactor: sizeFactorOptions.contains(sizeFactor)
-          ? sizeFactor!
-          : usual.sizeFactor,
-    );
   }
 
   ThemeMode _themeMode;
@@ -83,7 +77,7 @@ class AppSettings extends ChangeNotifier {
   bool _aiEnabled;
   bool _explainProofs;
   bool _claudeProofs;
-  SearchLimits _searchLimits;
+  int _searchLimit;
 
   /// Light, dark, or follow the phone (until the user picks one).
   ThemeMode get themeMode => _themeMode;
@@ -141,13 +135,13 @@ class AppSettings extends ChangeNotifier {
 
   bool get proveWithClaude => _aiEnabled && _claudeProofs;
 
-  /// How far the hMax search looks before giving up.
-  SearchLimits get searchLimits => _searchLimits;
-  set searchLimits(SearchLimits value) {
-    if (value == _searchLimits) return;
-    _searchLimits = value;
+  /// How many formulas the hMax search tries before giving up: one of
+  /// [searchLimitOptions].
+  int get searchLimit => _searchLimit;
+  set searchLimit(int value) {
+    if (value == _searchLimit) return;
+    _searchLimit = value;
     notifyListeners();
-    _prefs?.setInt(_formulasKey, value.formulas);
-    _prefs?.setDouble(_sizeFactorKey, value.sizeFactor);
+    _prefs?.setInt(_searchLimitKey, value);
   }
 }

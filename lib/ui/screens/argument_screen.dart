@@ -180,7 +180,7 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
       await _waitForProof(
         // A search can't be stopped early; its result is just ignored.
         _Job('Searching...', cancel: () {}),
-        findProofInBackground(premises, conclusion, settings.searchLimits),
+        findProofInBackground(premises, conclusion, settings.searchLimit),
       );
     }
   }
@@ -406,7 +406,7 @@ class _VerdictCard extends StatelessWidget {
           text: proof != null
               ? 'The conclusion follows from the premises:'
               : 'The conclusion follows from the premises, but no proof '
-                    'was found within the search limits. You can raise them '
+                    'was found within the search limit. You can raise it '
                     'in Settings.',
         ),
       ),

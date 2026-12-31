@@ -19,7 +19,7 @@
 /// twice the largest premise or conclusion, lets Addition and Conjunction
 /// build only pieces of the argument (or formulas a replacement or two
 /// away from one), and gives up after
-/// its [SearchLimits].
+/// its limit.
 library;
 
 import 'dart:math';
@@ -89,44 +89,27 @@ class Proof {
   ].join('\n');
 }
 
-/// How far [findProof] looks before giving up. Higher limits can find more
-/// proofs, but take longer.
-class SearchLimits {
-  const SearchLimits({this.formulas = 5000, this.sizeFactor = 1});
+/// How many different formulas [findProof] reaches before giving up, unless
+/// told otherwise.
+const defaultSearchLimit = 5000;
 
-  /// How many different formulas it may reach.
-  final int formulas;
-
-  /// How large those formulas may get, relative to the usual limit (which
-  /// depends on the argument).
-  final double sizeFactor;
-
-  /// Gives up after this long whatever the limits: a few very long arguments
-  /// would otherwise take many minutes.
-  static const maxTime = Duration(minutes: 1);
-
-  @override
-  bool operator ==(Object other) =>
-      other is SearchLimits &&
-      other.formulas == formulas &&
-      other.sizeFactor == sizeFactor;
-
-  @override
-  int get hashCode => Object.hash(formulas, sizeFactor);
-}
+/// [findProof] also gives up after this long, whatever its limit: a few very
+/// long arguments would otherwise take many minutes.
+const maxSearchTime = Duration(minutes: 1);
 
 /// Searches for a proof of [conclusion] from [premises]; null if none was
-/// found within [limits].
+/// found within [limit] formulas. A higher limit can find more proofs, but
+/// takes longer to give up.
 ///
 /// Only call this for valid arguments (see `validity.dart`): for invalid
 /// ones it always searches until the limit.
 Proof? findProof(
   List<Expression> premises,
   Expression conclusion, {
-  SearchLimits limits = const SearchLimits(),
+  int limit = defaultSearchLimit,
 }) {
   if (premises.isEmpty) return null; // nothing to start from
-  return _ProofSearch(premises, conclusion, limits).run();
+  return _ProofSearch(premises, conclusion, limit).run();
 }
 
 /// How a formula was first reached at its cheapest cost.
@@ -142,7 +125,7 @@ class _Derivation {
 }
 
 class _ProofSearch {
-  _ProofSearch(this.premises, this.conclusion, this.limits) {
+  _ProofSearch(this.premises, this.conclusion, this.limit) {
     var largest = 0;
     for (final formula in [...premises, conclusion]) {
       if (_size(formula) > largest) largest = _size(formula);
@@ -154,7 +137,6 @@ class _ProofSearch {
       final size = _size(formula) + _writingOutAdds(formula);
       if (size > _sizeLimit) _sizeLimit = size;
     }
-    _sizeLimit = (_sizeLimit * limits.sizeFactor).round();
 
     final parts = <Expression>{};
     for (final formula in [...premises, conclusion]) {
@@ -201,7 +183,7 @@ class _ProofSearch {
 
   final List<Expression> premises;
   final Expression conclusion;
-  final SearchLimits limits;
+  final int limit;
 
   /// What Addition and Conjunction may build (see the constructor).
   final _targets = <Expression>{};
@@ -232,8 +214,7 @@ class _ProofSearch {
   final _clock = Stopwatch()..start();
 
   bool get _outOfBudget =>
-      _settled.length >= limits.formulas ||
-      _clock.elapsed > SearchLimits.maxTime;
+      _settled.length >= limit || _clock.elapsed > maxSearchTime;
 
   Proof? run() {
     for (final target in _targets) {

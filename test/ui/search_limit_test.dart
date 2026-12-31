@@ -20,64 +20,57 @@ void main() {
     final proof = await searchInBackground(
       premises,
       conclusion,
-      const SearchLimits(),
+      defaultSearchLimit,
     );
     expect(checkProof(proof!, premises, conclusion), isTrue);
   });
 
-  test('limits are saved; unknown stored values fall back', () async {
+  test('the limit is saved; an unknown stored value falls back', () async {
     SharedPreferences.setMockInitialValues({});
-    const higher = SearchLimits(formulas: 20000, sizeFactor: 1.5);
-    (await AppSettings.load()).searchLimits = higher;
-    expect((await AppSettings.load()).searchLimits, higher);
+    (await AppSettings.load()).searchLimit = 20000;
+    expect((await AppSettings.load()).searchLimit, 20000);
 
     SharedPreferences.setMockInitialValues({'search_formulas': -3});
-    expect((await AppSettings.load()).searchLimits, const SearchLimits());
+    expect((await AppSettings.load()).searchLimit, defaultSearchLimit);
   });
 
-  test('the default limits are among the choices', () {
-    const usual = SearchLimits();
-    expect(AppSettings.formulaOptions, contains(usual.formulas));
-    expect(AppSettings.sizeFactorOptions, contains(usual.sizeFactor));
-  });
-
-  testWidgets('Settings: change the limits, then reset them', (tester) async {
+  testWidgets('Settings: change the limit, then reset it', (tester) async {
     usePhoneScreen(tester);
     final settings = AppSettings();
     addTearDown(settings.dispose);
     await tester.pumpWidget(DiscreteMathApp(settings: settings));
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('hMax search limits'));
+    await tester.tap(find.text('hMax search limit'));
     await tester.pumpAndSettle();
     expect(find.text('Formulas to try: 5,000'), findsOneWidget);
 
-    await tester.drag(find.byType(Slider).first, const Offset(300, 0));
+    await tester.drag(find.byType(Slider), const Offset(300, 0));
     await tester.pumpAndSettle();
-    expect(settings.searchLimits, const SearchLimits(formulas: 20000));
+    expect(settings.searchLimit, 20000);
     expect(find.text('Formulas to try: 20,000'), findsOneWidget);
-    expect(find.text('20,000 formulas, size normal'), findsOneWidget);
+    expect(find.text('20,000 formulas'), findsOneWidget);
     expect(tester.takeException(), isNull); // fits on a phone
 
     await tester.tap(find.text('Reset to default'));
     await tester.pumpAndSettle();
-    expect(settings.searchLimits, const SearchLimits());
+    expect(settings.searchLimit, defaultSearchLimit);
+    expect(find.text('5,000 formulas (default)'), findsOneWidget);
   });
 
-  testWidgets('the editor uses the limits and drops a stale result', (
+  testWidgets('the editor uses the limit and drops a stale result', (
     tester,
   ) async {
     usePhoneScreen(tester);
     final result = Completer<Proof?>();
-    SearchLimits? used;
+    int? used;
     final usual = findProofInBackground;
     addTearDown(() => findProofInBackground = usual);
-    findProofInBackground = (_, _, limits) {
-      used = limits;
+    findProofInBackground = (_, _, limit) {
+      used = limit;
       return result.future;
     };
-    const higher = SearchLimits(formulas: 10000);
-    final settings = AppSettings(searchLimits: higher);
+    final settings = AppSettings(searchLimit: 10000);
     final arguments = ArgumentLibrary([
       SavedArgument(
         id: 'a',
@@ -99,7 +92,7 @@ void main() {
     await tester.tap(find.text('Generate proof'));
     await tester.pump();
     expect(find.text('Searching...'), findsOneWidget);
-    expect(used, higher);
+    expect(used, 10000);
 
     await tester.enterText(propositionFields.last, 'q');
     await tester.pump();
