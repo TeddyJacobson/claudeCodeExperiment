@@ -212,14 +212,12 @@ class _TruthTableScreenState extends State<TruthTableScreen> {
           runSpacing: 4,
           children: [
             for (final column in table.resultColumns)
-              Chip(
+              _ResultLabel(
                 // Constants keep their colours and follow the T/F vs 1/0
                 // setting.
-                label: Text.rich(
-                  TruthColors.of(context).highlightConstants(
-                    '${column.header}:  ${column.classification.label}',
-                    binary: useBinary,
-                  ),
+                TruthColors.of(context).highlightConstants(
+                  '${column.header}:  ${column.classification.label}',
+                  binary: useBinary,
                 ),
               ),
           ],
@@ -227,6 +225,34 @@ class _TruthTableScreenState extends State<TruthTableScreen> {
         const SizedBox(height: 8),
         TruthTableView(table: table, useBinary: useBinary),
       ],
+    );
+  }
+}
+
+/// Looks like a [Chip], but wraps long text. A chip would cut it off, which
+/// hides the classification at the end.
+class _ResultLabel extends StatelessWidget {
+  const _ResultLabel(this.text);
+
+  final InlineSpan text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      decoration: BoxDecoration(
+        border: Border.all(color: colors.outlineVariant),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text.rich(
+        text,
+        style: theme.textTheme.labelLarge?.copyWith(
+          color: colors.onSurfaceVariant,
+        ),
+      ),
     );
   }
 }

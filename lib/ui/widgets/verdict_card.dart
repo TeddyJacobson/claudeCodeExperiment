@@ -117,7 +117,10 @@ class VerdictCard extends StatelessWidget {
               children: [
                 Icon(icon, color: color),
                 const SizedBox(width: 8),
-                Text(title, style: theme.textTheme.titleMedium),
+                // Wraps if a large font size makes it too wide.
+                Expanded(
+                  child: Text(title, style: theme.textTheme.titleMedium),
+                ),
               ],
             ),
             const SizedBox(height: 8),

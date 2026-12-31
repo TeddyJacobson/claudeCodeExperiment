@@ -19,17 +19,14 @@ Future<void> showRules(BuildContext context, {bool useBinary = false}) {
       final theme = Theme.of(context);
       final truthColors = TruthColors.of(context);
 
-      // One line when it fits; otherwise breaks only before ∴ or ≡
-      // ("p → q,  q → r" over "∴  p → r"), never mid-formula.
+      // One line when it fits; otherwise breaks only between formulas
+      // ("p → q,  q → r" over "∴  p → r"), never inside one that fits.
       Widget form(String text) {
-        final at = text.indexOf(RegExp('[∴≡]'));
-        final parts = at < 0
-            ? [text]
-            : [text.substring(0, at).trim(), text.substring(at)];
         return Wrap(
           spacing: 6,
           children: [
-            for (final part in parts)
+            // After a comma, or before ∴ or ≡.
+            for (final part in text.split(RegExp(r'(?<=,)\s+|\s+(?=[∴≡])')))
               Text.rich(
                 truthColors.highlightConstants(part, binary: useBinary),
               ),
@@ -49,7 +46,7 @@ Future<void> showRules(BuildContext context, {bool useBinary = false}) {
                 headers: const ['Rule', 'Form'],
                 // Names wrap; forms get the most room.
                 columnWidths: const {
-                  0: FlexColumnWidth(2),
+                  0: WordFlexColumnWidth(2),
                   1: FlexColumnWidth(3),
                 },
                 rows: rows,

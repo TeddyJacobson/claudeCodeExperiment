@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 /// A table with every cell ruled off and a shaded, bold header row, so on a
@@ -59,4 +61,23 @@ class RuledTable extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Like [FlexColumnWidth], but on a narrow phone (or with a large font size)
+/// the column takes up to half the table before it splits a word in two.
+class WordFlexColumnWidth extends FlexColumnWidth {
+  const WordFlexColumnWidth([super.value]);
+
+  @override
+  double minIntrinsicWidth(Iterable<RenderBox> cells, double containerWidth) {
+    final longestWord = cells.fold(
+      0.0,
+      (width, cell) => max(width, cell.getMinIntrinsicWidth(double.infinity)),
+    );
+    return min(longestWord, containerWidth / 2);
+  }
+
+  @override
+  double maxIntrinsicWidth(Iterable<RenderBox> cells, double containerWidth) =>
+      minIntrinsicWidth(cells, containerWidth);
 }

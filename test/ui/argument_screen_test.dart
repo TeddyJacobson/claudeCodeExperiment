@@ -307,7 +307,8 @@ void main() {
       // Listed once, even where a rule is stored as two halves.
       expect(find.text(name), findsOneWidget, reason: name);
     }
-    expect(find.text('p → q,  p', findRichText: true), findsOneWidget);
+    // Premises are separate pieces, so a narrow phone breaks between them.
+    expect(find.text('p → q,', findRichText: true), findsAtLeast(1));
     expect(tester.takeException(), isNull); // fits on a phone
   });
 
