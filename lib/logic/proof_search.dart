@@ -11,8 +11,9 @@
 /// That means the hMax computation itself (a generalised Dijkstra that
 /// settles formulas in order of cost) also finds a real proof: each
 /// formula remembers the rule and lines that first reached it at its
-/// cheapest cost. Ties are broken by hAdd (roughly, how many lines the
-/// formula's proof needs), which keeps proofs short.
+/// cheapest cost. Formulas of equal cost are tried in order of hAdd
+/// (roughly, how many lines the formula's proof needs) plus their size: few
+/// lines keep proofs short, and short formulas lead to fewer dead ends.
 ///
 /// A short search backward from the conclusion comes first. It finds formulas
 /// that lead to the conclusion in a few steps, mostly by replacements (which
@@ -297,9 +298,9 @@ class _ProofSearch {
       _next = {};
       _nextSize = 0;
       for (final MapEntry(key: formula, value: derivation) in level) {
-        if (_best != null &&
-            (derivation.hAdd >= _bestCost || _settled.length >= _enough)) {
-          return _best;
+        if (_best != null) {
+          if (_settled.length >= _enough) return _best;
+          if (derivation.hAdd >= _bestCost) continue; // can't be shorter
         }
         if (_outOfBudget) return _best;
         if (_settled.containsKey(formula)) continue;
@@ -376,11 +377,14 @@ class _ProofSearch {
     }
   }
 
+  /// [level] in the order to try it: fewest lines and shortest formulas first.
   static List<MapEntry<Expression, _Derivation>> _byCost(
     Map<Expression, _Derivation> level,
-  ) =>
-      level.entries.toList()
-        ..sort((a, b) => a.value.hAdd.compareTo(b.value.hAdd));
+  ) => level.entries.toList()
+    ..sort(
+      (a, b) =>
+          (a.value.hAdd + a.key.size).compareTo(b.value.hAdd + b.key.size),
+    );
 
   void _index(Expression f) {
     void add<K>(Map<K, List<Expression>> map, K key) =>

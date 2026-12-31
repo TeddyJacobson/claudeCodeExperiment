@@ -155,6 +155,20 @@ void main() {
     });
   }
 
+  // Trying formulas in order of proof length alone, these ran out of tries.
+  for (final (premises, conclusion) in [
+    (['p xor q xor r xor s', '~s', '~r'], 'p xor q'),
+    (['(p or q) -> (r and s)', 'q or r'], 'p or r'),
+    (['(p or q or s) -> r', 'q or r'], 'p or s or r'),
+  ]) {
+    test('trying short formulas first proves ${premises.join(', ')} ∴ '
+        '$conclusion', () {
+      final given = [for (final p in premises) parseProposition(p)];
+      final goal = parseProposition(conclusion);
+      expect(checkProof(findProof(given, goal)!, given, goal), isTrue);
+    });
+  }
+
   // Formulas this long once used gigabytes of memory, crashing the app
   // before the search had even begun.
   for (final symbol in ['⊕', '↔', '∨']) {
