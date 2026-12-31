@@ -29,7 +29,8 @@ final comparisonArguments = [
 /// How one method did on one argument.
 typedef Attempt = ({Duration time, bool correct});
 
-/// Times the hMax search on [argument].
+/// Times the hMax search on [argument], with its default limits so that
+/// results can be compared between runs.
 Attempt attemptWithHMax(ComparisonArgument argument) {
   final watch = Stopwatch()..start();
   final proof = findProof(argument.premises, argument.conclusion);
