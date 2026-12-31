@@ -48,8 +48,9 @@ void main() {
     expect(formatTime(const Duration(milliseconds: 6230)), '6.2 s');
     expect(formatRatio(1.42), '1.4');
     expect(formatRatio(35.2), '35');
-    expect(formatRatio(1234), '1,200');
-    expect(formatRatio(1234567), '1,200,000');
+    expect(formatRatio(9.97), '10');
+    expect(formatRatio(346.6), '347');
+    expect(formatRatio(1234.2), '1,234');
   });
 
   Future<void> open(WidgetTester tester, {String? key = 'sk-ant-test'}) async {
@@ -105,6 +106,25 @@ void main() {
     }
     expect(find.byIcon(Icons.close), findsNWidgets(2));
     expect(tester.takeException(), isNull); // fits on a phone
+  });
+
+  testWidgets("the page ends above the phone's navigation bar", (tester) async {
+    fakeClaude((request) async => _correctReply(request));
+    await open(tester);
+    const barHeight = 48.0;
+    tester.view.padding = const FakeViewPadding(bottom: barHeight);
+    await tester.tap(find.text('Start comparison'));
+    await tester.pumpAndSettle();
+    final note = find.text('Lengths include the premises.');
+    await tester.drag(
+      find.byType(SingleChildScrollView).last,
+      const Offset(0, -2000),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester.getBottomLeft(note).dy,
+      lessThanOrEqualTo(phoneSize.height - barHeight - 16),
+    );
   });
 
   testWidgets('stops, rather than scoring, when Claude is unreachable', (

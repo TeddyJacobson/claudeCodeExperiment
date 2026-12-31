@@ -76,59 +76,62 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
     final done = _claude.length == count;
     return Scaffold(
       appBar: AppBar(title: const Text('hMax vs Claude')),
-      body: ScrollbarView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Both methods prove the same $count arguments, from easy to '
-              "hard, and every step is checked against the rules. Claude's "
-              'time includes the trip over the internet.',
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'This sends Claude $count requests, which use your API credit, '
-              'and can take a minute or more.',
-            ),
-            const SizedBox(height: 16),
-            RunButton(
-              label: _asking != null
-                  ? 'Asking Claude (${_claude.length + 1} of $count)...'
-                  : _hMax.isEmpty
-                  ? 'Start comparison'
-                  : 'Run again',
-              busy: _asking != null,
-              onPressed: _run,
-            ),
-            if (_error case final error?)
-              Padding(
-                padding: const EdgeInsets.only(top: 16),
-                child: Text(
-                  'Stopped early: $error',
-                  style: TextStyle(color: theme.colorScheme.error),
-                ),
+      // Keeps the end of the page clear of the phone's navigation bar.
+      body: SafeArea(
+        child: ScrollbarView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Both methods prove the same $count arguments, from easy to '
+                "hard, and every step is checked against the rules. Claude's "
+                'time includes the trip over the internet.',
               ),
-            if (_hMax.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                'This sends Claude $count requests, which use your API credit, '
+                'and can take a minute or more.',
+              ),
               const SizedBox(height: 16),
-              RuledTable(
-                headers: const ['Argument', 'hMax', 'Claude'],
-                columnWidths: const {0: FlexColumnWidth(1.6)},
-                rows: [
-                  for (final (i, hMax) in _hMax.indexed)
-                    [
-                      Text('${i + 1}. ${comparisonArguments[i]}'),
-                      _AttemptCell(hMax),
-                      if (i < _claude.length)
-                        _AttemptCell(_claude[i])
-                      else
-                        Text(_asking != null ? '...' : '–'),
-                    ],
-                ],
+              RunButton(
+                label: _asking != null
+                    ? 'Asking Claude (${_claude.length + 1} of $count)...'
+                    : _hMax.isEmpty
+                    ? 'Start comparison'
+                    : 'Run again',
+                busy: _asking != null,
+                onPressed: _run,
               ),
+              if (_error case final error?)
+                Padding(
+                  padding: const EdgeInsets.only(top: 16),
+                  child: Text(
+                    'Stopped early: $error',
+                    style: TextStyle(color: theme.colorScheme.error),
+                  ),
+                ),
+              if (_hMax.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                RuledTable(
+                  headers: const ['Argument', 'hMax', 'Claude'],
+                  columnWidths: const {0: FlexColumnWidth(1.6)},
+                  rows: [
+                    for (final (i, hMax) in _hMax.indexed)
+                      [
+                        Text('${i + 1}. ${comparisonArguments[i]}'),
+                        _AttemptCell(hMax),
+                        if (i < _claude.length)
+                          _AttemptCell(_claude[i])
+                        else
+                          Text(_asking != null ? '...' : '–'),
+                      ],
+                  ],
+                ),
+              ],
+              if (done) ...[const SizedBox(height: 24), ..._stats(theme)],
             ],
-            if (done) ...[const SizedBox(height: 24), ..._stats(theme)],
-          ],
+          ),
         ),
       ),
     );
@@ -192,18 +195,10 @@ String formatTime(Duration time) {
   return '${ms.toStringAsFixed(ms < 10 ? 1 : 0)} ms';
 }
 
-/// Two significant figures, since timings vary from run to run: "1.4", "35",
-/// "1,200".
-String formatRatio(double ratio) {
-  if (ratio < 10) return ratio.toStringAsFixed(1);
-  var rounded = ratio.round();
-  var unit = 1;
-  while (rounded ~/ unit >= 100) {
-    unit *= 10;
-  }
-  rounded = (ratio / unit).round() * unit;
-  return formatCount(rounded);
-}
+/// To the nearest whole number: "35", "1,234". Below 10 it keeps a decimal,
+/// since "1 times faster" would hide the difference: "1.4".
+String formatRatio(double ratio) =>
+    ratio < 9.95 ? ratio.toStringAsFixed(1) : formatCount(ratio.round());
 
 /// A time, with a tick or cross for whether the proof was correct.
 class _AttemptCell extends StatelessWidget {
