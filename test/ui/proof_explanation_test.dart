@@ -164,7 +164,7 @@ void main() {
 
     await tester.pumpWidget(const SizedBox());
     reply.complete(json({'stop_reason': 'end_turn', 'content': <Object>[]}));
-    await tester.pump(const Duration(seconds: 91)); // past the time limit
+    await tester.pump(const Duration(minutes: 4)); // past the time limit
     expect(tester.takeException(), isNull);
   });
 

@@ -54,12 +54,18 @@ logic problems. The web build still works but is secondary.
     proof. Claude then explains the steps in plain language. It is only
     asked when you tap the button, and each answer uses a little of your
     API credit.
+  - **Find proofs with** hMax or Claude – hMax is the built-in search.
+    With Claude, **Generate proof** has Claude write the proof instead,
+    using the same rules and shown in the same table, marked as deduced
+    by Claude because its steps may be wrong. Validity is always checked
+    with a truth table. Turning Gen AI features off removes saved proofs
+    that Claude wrote (after a warning).
 - **Syntax help** – the ? button in either editor lists every connective
   and the ways to type it.
 
 Everything is stored only on the device. The app goes online only when you
-tap a button that asks Claude, which sends that proof and your API key to
-the Claude API. Settings and saved items use `shared_preferences`. The
+tap a button that asks Claude, which sends that argument or proof and
+your API key to the Claude API. Settings and saved items use `shared_preferences`. The
 Claude API key is kept apart: on Android it is encrypted with a key held
 by the Android Keystore (`flutter_secure_storage`) and left out of
 backups, and on the web it is never saved, only kept until the page
@@ -98,6 +104,7 @@ lib/
   ai/
     claude_client.dart      Asks the Claude API a question
     proof_explainer.dart    What Claude is told when explaining a proof
+    proof_writer.dart       What Claude is told when writing a proof
   ui/
     screens/                Full pages (home shell with nav bar, the
                             shared saved list, truth table and argument

@@ -69,7 +69,7 @@ class SettingsScreen extends StatelessWidget {
               title: const Text('Gen AI features'),
               subtitle: const Text('Use Claude with your own API key'),
               value: settings.aiEnabled,
-              onChanged: (on) => settings.aiEnabled = on,
+              onChanged: (on) => _setAi(context, on),
             ),
             // Everything else about AI stays out of the way until it is on.
             if (settings.aiEnabled) ...[
@@ -85,6 +85,16 @@ class SettingsScreen extends StatelessWidget {
                 value: settings.explainProofs && hasApiKey,
                 onChanged: hasApiKey
                     ? (on) => settings.explainProofs = on
+                    : null,
+              ),
+              _ChoiceSetting<bool>(
+                icon: Icons.route_outlined,
+                title: 'Find proofs with',
+                options: const [(false, Text('hMax')), (true, Text('Claude'))],
+                selected: settings.claudeProofs && hasApiKey,
+                // Needs a key, like the switch above.
+                onChanged: hasApiKey
+                    ? (claude) => settings.claudeProofs = claude
                     : null,
               ),
             ],
@@ -110,6 +120,63 @@ class SettingsScreen extends StatelessWidget {
   }
 }
 
+/// Turns Gen AI features on or off. Off also removes the proofs Claude wrote
+/// from saved arguments, so it asks first if there are any.
+Future<void> _setAi(BuildContext context, bool on) async {
+  final settings = AppSettings.read(context);
+  final library = NotifierScope.read<ArgumentLibrary>(context);
+  final count = library.provedByClaude.length;
+  if (!on && count > 0) {
+    final confirmed = await _confirmRemoval(
+      context,
+      title: 'Turn off Gen AI features?',
+      message: count == 1
+          ? 'The proof Claude deduced for 1 saved argument will be '
+                'permanently removed. The argument itself stays.'
+          : 'The proofs Claude deduced for $count saved arguments will be '
+                'permanently removed. The arguments themselves stay.',
+      action: 'Turn off',
+    );
+    if (!confirmed) return;
+    library.removeClaudeProofs();
+  }
+  settings.aiEnabled = on;
+}
+
+/// Warns that something will be lost for good; true if the user goes ahead
+/// by tapping [action].
+Future<bool> _confirmRemoval(
+  BuildContext context, {
+  required String title,
+  required String message,
+  required String action,
+}) async {
+  final colors = Theme.of(context).colorScheme;
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      icon: Icon(Icons.warning_amber_rounded, color: colors.error),
+      title: Text(title),
+      content: Text(message),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: colors.error,
+            foregroundColor: colors.onError,
+          ),
+          onPressed: () => Navigator.pop(context, true),
+          child: Text(action),
+        ),
+      ],
+    ),
+  );
+  return confirmed ?? false;
+}
+
 /// One setting: an icon and title, with a full-width choice of [options]
 /// underneath.
 ///
@@ -130,7 +197,9 @@ class _ChoiceSetting<T> extends StatelessWidget {
   /// (value, label) for each button, in display order.
   final List<(T, Widget)> options;
   final T selected;
-  final ValueChanged<T> onChanged;
+
+  /// Null greys the choice out.
+  final ValueChanged<T>? onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -143,7 +212,13 @@ class _ChoiceSetting<T> extends StatelessWidget {
             children: [
               Icon(icon),
               const SizedBox(width: 16),
-              Text(title, style: Theme.of(context).textTheme.titleMedium),
+              // Wraps if a large font size makes it too wide.
+              Expanded(
+                child: Text(
+                  title,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 8),
@@ -154,7 +229,10 @@ class _ChoiceSetting<T> extends StatelessWidget {
                 ButtonSegment(value: value, label: label),
             ],
             selected: {selected},
-            onSelectionChanged: (s) => onChanged(s.first),
+            onSelectionChanged: switch (onChanged) {
+              final onChanged? => (s) => onChanged(s.first),
+              null => null,
+            },
           ),
         ],
       ),
@@ -176,34 +254,16 @@ class _DeleteAllTile<L extends SavedLibrary> extends StatelessWidget {
   /// Asks for confirmation, then deletes everything.
   Future<void> _confirm(BuildContext context, L library) async {
     final count = library.items.length;
-    final colors = Theme.of(context).colorScheme;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        icon: Icon(Icons.warning_amber_rounded, color: colors.error),
-        title: Text('Delete all ${_nouns(2)}?'),
-        content: Text(
+    final confirmed = await _confirmRemoval(
+      context,
+      title: 'Delete all ${_nouns(2)}?',
+      message:
           'All $count saved ${_nouns(count)} will be permanently deleted '
           "from this device. You will lose all of this data and it can't be "
           'undone.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: colors.error,
-              foregroundColor: colors.onError,
-            ),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete all'),
-          ),
-        ],
-      ),
+      action: 'Delete all',
     );
-    if (confirmed != true || !context.mounted) return;
+    if (!confirmed || !context.mounted) return;
     library.deleteAll();
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()

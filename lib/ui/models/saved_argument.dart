@@ -26,12 +26,22 @@ class SavedArgument extends SavedItem {
   /// Claude's explanation of [proof], or null if there was none.
   final String? explanation;
 
+  /// The same argument without its proof and the proof's explanation.
+  SavedArgument withoutProof() => SavedArgument(
+    id: id,
+    name: name,
+    lastEdited: lastEdited,
+    premises: premises,
+    conclusion: conclusion,
+  );
+
   @override
   Map<String, Object> toJson() => {
     ...baseJson,
     'premises': premises,
     'conclusion': conclusion,
     'proof': ?proof?.toJson(),
+    if (proof?.byClaude ?? false) 'proofByClaude': true,
     'explanation': ?explanation,
   };
 
@@ -44,7 +54,7 @@ class SavedArgument extends SavedItem {
     lastEdited: DateTime.parse(json['lastEdited'] as String),
     premises: [for (final p in json['premises'] as List? ?? []) p as String],
     conclusion: json['conclusion'] as String? ?? '',
-    proof: _readProof(json['proof']),
+    proof: _readProof(json['proof'], byClaude: json['proofByClaude'] == true),
     explanation: switch (json['explanation']) {
       final String text => text,
       _ => null,
@@ -53,10 +63,10 @@ class SavedArgument extends SavedItem {
 
   /// The stored proof, or null if there is none or it can't be read: it can
   /// be generated again, so that is no reason to lose the argument.
-  static Proof? _readProof(Object? json) {
+  static Proof? _readProof(Object? json, {required bool byClaude}) {
     if (json == null) return null;
     try {
-      return Proof.fromJson(json as List);
+      return Proof.fromJson(json as List, byClaude: byClaude);
     } catch (_) {
       return null;
     }

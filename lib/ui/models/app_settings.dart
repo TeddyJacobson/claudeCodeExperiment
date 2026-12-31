@@ -15,11 +15,16 @@ class AppSettings extends ChangeNotifier {
     this._useBinary = false,
     this._aiEnabled = false,
     this._explainProofs = false,
+    this._claudeProofs = false,
   });
 
   /// The app's settings (provided by a [NotifierScope] at the root).
   static AppSettings of(BuildContext context) =>
       NotifierScope.of<AppSettings>(context);
+
+  /// Like [of], but without rebuilding on changes (for event handlers).
+  static AppSettings read(BuildContext context) =>
+      NotifierScope.read<AppSettings>(context);
 
   // Storage keys. 'theme_mode' holds 'light' or 'dark'; nothing stored
   // means the user never chose, so the app follows the phone.
@@ -27,6 +32,7 @@ class AppSettings extends ChangeNotifier {
   static const _binaryKey = 'use_binary';
   static const _aiKey = 'ai_enabled';
   static const _explainKey = 'ai_explain_proofs';
+  static const _claudeProofsKey = 'ai_claude_proofs';
 
   /// Where changes are saved; null means they are kept in memory only.
   SharedPreferences? _prefs;
@@ -46,6 +52,7 @@ class AppSettings extends ChangeNotifier {
       useBinary: prefs.getBool(_binaryKey) ?? false,
       aiEnabled: prefs.getBool(_aiKey) ?? false,
       explainProofs: prefs.getBool(_explainKey) ?? false,
+      claudeProofs: prefs.getBool(_claudeProofsKey) ?? false,
     ).._prefs = prefs;
   }
 
@@ -53,6 +60,7 @@ class AppSettings extends ChangeNotifier {
   bool _useBinary;
   bool _aiEnabled;
   bool _explainProofs;
+  bool _claudeProofs;
 
   /// Light, dark, or follow the phone (until the user picks one).
   ThemeMode get themeMode => _themeMode;
@@ -97,4 +105,16 @@ class AppSettings extends ChangeNotifier {
   }
 
   bool get showExplanations => _aiEnabled && _explainProofs;
+
+  /// Have Claude write proofs instead of the hMax search. Like
+  /// [explainProofs], only takes effect with AI on: see [proveWithClaude].
+  bool get claudeProofs => _claudeProofs;
+  set claudeProofs(bool value) {
+    if (value == _claudeProofs) return;
+    _claudeProofs = value;
+    notifyListeners();
+    _prefs?.setBool(_claudeProofsKey, value);
+  }
+
+  bool get proveWithClaude => _aiEnabled && _claudeProofs;
 }

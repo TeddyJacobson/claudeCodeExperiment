@@ -1,9 +1,12 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../ai/claude_client.dart';
+import '../../ai/proof_writer.dart';
 import '../../logic/expression.dart';
 import '../../logic/proof_search.dart';
 import '../../logic/validity.dart';
+import '../models/api_key_store.dart';
 import '../models/app_settings.dart';
 import '../models/argument_library.dart';
 import '../models/notifier_scope.dart';
@@ -12,6 +15,7 @@ import '../models/proposition_list.dart';
 import '../models/saved_argument.dart';
 import '../models/saved_item.dart';
 import '../theme/truth_colors.dart';
+import '../widgets/claude_widgets.dart';
 import '../widgets/editor_scaffold.dart';
 import '../widgets/proof_explanation.dart';
 import '../widgets/proposition_field.dart';
@@ -28,7 +32,8 @@ import '../widgets/syntax_help_dialog.dart';
 /// The name, Save button and unsaved-changes check come from
 /// [EditorScaffold]. "Generate proof" first checks validity with a truth
 /// table: an invalid argument gets a counterexample, a valid one a
-/// step-by-step proof (see `logic/proof_search.dart`).
+/// step-by-step proof, found by the hMax search (`logic/proof_search.dart`)
+/// or written by Claude (`ai/proof_writer.dart`), as chosen in Settings.
 class ArgumentScreen extends StatefulWidget {
   /// Opens [argument] for editing, or a blank new one if it is null.
   const ArgumentScreen({super.key, this.argument});
@@ -62,11 +67,15 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
   /// changes, so it never describes text that is no longer there.
   Validity? _verdict;
 
-  /// Why the last check could not run (e.g. too many variables).
+  /// Why there is no result (e.g. too many variables, or Claude could not be
+  /// reached).
   String? _verdictError;
 
   /// The proof found for a valid argument; null if the search gave up.
   Proof? _proof;
+
+  /// The request for a proof that Claude is answering; null when none is.
+  ClaudeClient? _asking;
 
   /// Claude's explanation of [_proof], once the user has asked for it.
   String? _explanation;
@@ -89,18 +98,21 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
 
   @override
   void dispose() {
+    _asking?.close();
     _premises.dispose();
     _conclusion.dispose();
     super.dispose();
   }
 
   /// Shows the proof saved with [argument] and its explanation, unless the
-  /// proof does not prove it (e.g. damaged storage).
+  /// proof does not prove it (e.g. damaged storage). Claude's proofs may have
+  /// wrong steps, so those only have to fit the argument.
   void _showSavedProof(SavedArgument? argument) {
     final proof = argument?.proof;
     final conclusion = _conclusion.expression;
     if (proof == null || conclusion == null) return;
-    if (!checkProof(proof, _premises.expressions, conclusion)) return;
+    final check = proof.byClaude ? proofFits : checkProof;
+    if (!check(proof, _premises.expressions, conclusion)) return;
     _proof = proof;
     _explanation = argument?.explanation;
     _verdict = const Valid();
@@ -111,6 +123,9 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
     _verdictError = null;
     _proof = null;
     _explanation = null;
+    // An answer about the old argument is no use any more.
+    _asking?.close();
+    _asking = null;
   });
 
   /// Ready to check: a conclusion that parses, and no premise with an
@@ -120,35 +135,87 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
       _premises.inputs.every((input) => input.error == null);
 
   void _generateProof() {
-    setState(() {
-      final premises = _premises.expressions;
-      final conclusion = _conclusion.expression!;
-      try {
-        _verdict = checkValidity(premises, conclusion);
-        _verdictError = null;
-        // Only a valid argument has a proof to look for.
-        _setProof(_verdict is Valid ? findProof(premises, conclusion) : null);
-      } on ArgumentError catch (e) {
+    final premises = _premises.expressions;
+    final conclusion = _conclusion.expression!;
+    final apiKey = AppSettings.read(context).proveWithClaude
+        ? NotifierScope.read<ApiKeyStore>(context).key
+        : null;
+    try {
+      // Always a truth table: it is instant and never wrong.
+      final verdict = checkValidity(premises, conclusion);
+      // Only a valid argument has a proof to look for, and only one with
+      // something to deduce is worth asking Claude about.
+      if (apiKey != null &&
+          verdict is Valid &&
+          premises.isNotEmpty &&
+          !premises.contains(conclusion)) {
+        _askForProof(apiKey, premises, conclusion);
+        return;
+      }
+      final proof = verdict is Valid ? findProof(premises, conclusion) : null;
+      setState(() => _showResult(verdict, proof));
+    } on ArgumentError catch (e) {
+      setState(() {
         _verdict = null;
         _verdictError = e.message.toString();
+      });
+    }
+  }
+
+  /// Has Claude write the proof. Any proof already showing stays until there
+  /// is a new one, so a failed request loses nothing.
+  Future<void> _askForProof(
+    String apiKey,
+    List<Expression> premises,
+    Expression conclusion,
+  ) async {
+    final claude = ClaudeClient(apiKey);
+    setState(() {
+      _asking = claude;
+      _verdictError = null;
+    });
+    Proof? proof;
+    String? error;
+    try {
+      proof = await writeProof(claude, premises, conclusion);
+    } on ClaudeException catch (e) {
+      error = e.message;
+    } finally {
+      claude.close();
+    }
+    // Left the editor, or changed the argument meanwhile.
+    if (!mounted || _asking != claude) return;
+    setState(() {
+      _asking = null;
+      if (proof != null) {
+        _showResult(const Valid(), proof);
+      } else {
+        _verdictError = error;
       }
     });
+  }
+
+  void _showResult(Validity verdict, Proof? proof) {
+    _verdict = verdict;
+    _verdictError = null;
+    _setProof(proof);
   }
 
   /// Makes [found] the current proof. If it is the same as the one showing or
   /// the one last saved, that one's explanation (which cost the user money)
   /// is kept.
   void _setProof(Proof? found) {
+    String? explanation;
     for (final known in [_content, _savedContent]) {
-      if (known.explanation != null && '${known.proof}' == '$found') {
-        _proof = known.proof;
-        _explanation = known.explanation;
-        return;
-      }
+      if (_sameProof(known.proof, found)) explanation ??= known.explanation;
     }
     _proof = found;
-    _explanation = null;
+    _explanation = explanation;
   }
+
+  /// Whether two proofs have the same steps and came from the same place.
+  static bool _sameProof(Proof? a, Proof? b) =>
+      '$a' == '$b' && a?.byClaude == b?.byClaude;
 
   _Content get _content => (
     premises: _premises.texts,
@@ -164,7 +231,7 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
         // A new proof or explanation is worth keeping; generating the same
         // proof again, or losing it to an edit that was undone, is not a
         // change.
-        (now.proof != null && '${now.proof}' != '${_savedContent.proof}') ||
+        (now.proof != null && !_sameProof(now.proof, _savedContent.proof)) ||
         (now.explanation != null &&
             now.explanation != _savedContent.explanation);
   }
@@ -249,10 +316,16 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
                 minimumSize: const Size.fromHeight(52),
               ),
               // Disabled until there is a conclusion and nothing has an
-              // error.
-              onPressed: _canGenerate ? _generateProof : null,
-              icon: const Icon(Icons.play_arrow),
-              label: const Text('Generate proof'),
+              // error, and while Claude is answering.
+              onPressed: _canGenerate && _asking == null
+                  ? _generateProof
+                  : null,
+              icon: _asking == null
+                  ? const Icon(Icons.play_arrow)
+                  : const AskingClaudeIcon(),
+              label: Text(
+                _asking == null ? 'Generate proof' : 'Asking Claude...',
+              ),
             ),
             if (_verdictError case final error?)
               Padding(
@@ -363,6 +436,10 @@ class _VerdictCard extends StatelessWidget {
             if (proof case final proof?) ...[
               const SizedBox(height: 12),
               _ProofTable(proof: proof, useBinary: useBinary),
+              if (proof.byClaude) ...[
+                const SizedBox(height: 8),
+                const ClaudeNote('Deduced'),
+              ],
               ProofExplanation(
                 key: ObjectKey(proof),
                 proof: proof,

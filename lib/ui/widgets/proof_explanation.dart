@@ -7,6 +7,7 @@ import '../../logic/proof_search.dart';
 import '../models/api_key_store.dart';
 import '../models/app_settings.dart';
 import '../models/notifier_scope.dart';
+import 'claude_widgets.dart';
 
 /// Shows Claude's [explanation] of [proof] or, before there is one, an
 /// "Explain proof" button that asks for it and reports it to [onExplained].
@@ -86,12 +87,7 @@ class _ProofExplanationState extends State<ProofExplanation> {
             const SizedBox(height: 8),
             SelectableText(explanation),
             const SizedBox(height: 8),
-            Text(
-              'Written by Claude, which can make mistakes.',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
+            const ClaudeNote('Written'),
           ] else ...[
             if (_error case final error?)
               Padding(
@@ -105,10 +101,7 @@ class _ProofExplanationState extends State<ProofExplanation> {
               onPressed: _asking == null ? () => _explain(apiKey!) : null,
               icon: _asking == null
                   ? const Icon(Icons.auto_awesome_outlined)
-                  : const SizedBox.square(
-                      dimension: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
+                  : const AskingClaudeIcon(),
               label: Text(
                 _asking != null
                     ? 'Asking Claude...'

@@ -11,6 +11,7 @@ void main() {
     expect(settings.useBinary, isFalse);
     expect(settings.aiEnabled, isFalse);
     expect(settings.explainProofs, isFalse);
+    expect(settings.claudeProofs, isFalse);
   });
 
   test('changes are saved and restored on the next load', () async {
@@ -19,12 +20,14 @@ void main() {
       ..themeMode = ThemeMode.dark
       ..useBinary = true
       ..aiEnabled = true
-      ..explainProofs = true;
+      ..explainProofs = true
+      ..claudeProofs = true;
     var reloaded = await AppSettings.load();
     expect(reloaded.themeMode, ThemeMode.dark);
     expect(reloaded.useBinary, isTrue);
     expect(reloaded.aiEnabled, isTrue);
     expect(reloaded.explainProofs, isTrue);
+    expect(reloaded.claudeProofs, isTrue);
 
     settings
       ..themeMode = ThemeMode.light
