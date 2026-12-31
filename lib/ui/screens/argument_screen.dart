@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../logic/expression.dart';
 import '../../logic/proof_search.dart';
 import '../../logic/validity.dart';
 import '../models/app_settings.dart';
@@ -12,6 +13,7 @@ import '../models/saved_argument.dart';
 import '../models/saved_item.dart';
 import '../theme/truth_colors.dart';
 import '../widgets/editor_scaffold.dart';
+import '../widgets/proof_explanation.dart';
 import '../widgets/proposition_field.dart';
 import '../widgets/proposition_field_list.dart';
 import '../widgets/ruled_table.dart';
@@ -214,6 +216,7 @@ class _ArgumentScreenState extends State<ArgumentScreen> {
                 child: _VerdictCard(
                   verdict: verdict,
                   proof: _proof,
+                  conclusion: _conclusion.expression!,
                   useBinary: useBinary,
                 ),
               ),
@@ -230,6 +233,7 @@ class _VerdictCard extends StatelessWidget {
   const _VerdictCard({
     required this.verdict,
     required this.proof,
+    required this.conclusion,
     required this.useBinary,
   });
 
@@ -237,6 +241,9 @@ class _VerdictCard extends StatelessWidget {
 
   /// The proof of a valid argument, if one was found.
   final Proof? proof;
+
+  /// What the argument set out to prove.
+  final Expression conclusion;
 
   /// Show truth values as 1/0 (the app setting).
   final bool useBinary;
@@ -298,6 +305,11 @@ class _VerdictCard extends StatelessWidget {
             if (proof case final proof?) ...[
               const SizedBox(height: 12),
               _ProofTable(proof: proof, useBinary: useBinary),
+              ProofExplanation(
+                key: ObjectKey(proof),
+                proof: proof,
+                conclusion: conclusion,
+              ),
             ],
           ],
         ),

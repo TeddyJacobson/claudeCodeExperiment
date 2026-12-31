@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../models/api_key_store.dart';
 import '../models/app_settings.dart';
 import '../models/argument_library.dart';
 import '../models/notifier_scope.dart';
@@ -17,6 +18,7 @@ class SettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final settings = AppSettings.of(context);
+    final hasApiKey = NotifierScope.of<ApiKeyStore>(context).key != null;
     final truthColors = TruthColors.of(context);
 
     // Label like "T / F" with the constants in their truth colours.
@@ -66,7 +68,21 @@ class SettingsScreen extends StatelessWidget {
             onChanged: (on) => settings.aiEnabled = on,
           ),
           // Everything else about AI stays out of the way until it is on.
-          if (settings.aiEnabled) const ApiKeyTile(),
+          if (settings.aiEnabled) ...[
+            const ApiKeyTile(),
+            SwitchListTile(
+              secondary: const Icon(Icons.school_outlined),
+              title: const Text('Explain proofs'),
+              subtitle: Text(
+                hasApiKey
+                    ? 'Adds a button that sends a proof to Claude to explain. '
+                          'Uses your API credits'
+                    : 'Add an API key first',
+              ),
+              value: settings.explainProofs && hasApiKey,
+              onChanged: hasApiKey ? (on) => settings.explainProofs = on : null,
+            ),
+          ],
           const Divider(),
           // Points out the gentler, one-at-a-time way to delete first.
           Padding(

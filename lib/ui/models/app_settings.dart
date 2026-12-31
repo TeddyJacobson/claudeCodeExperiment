@@ -14,6 +14,7 @@ class AppSettings extends ChangeNotifier {
     this._themeMode = ThemeMode.system,
     this._useBinary = false,
     this._aiEnabled = false,
+    this._explainProofs = false,
   });
 
   /// The app's settings (provided by a [NotifierScope] at the root).
@@ -25,6 +26,7 @@ class AppSettings extends ChangeNotifier {
   static const _themeKey = 'theme_mode';
   static const _binaryKey = 'use_binary';
   static const _aiKey = 'ai_enabled';
+  static const _explainKey = 'ai_explain_proofs';
 
   /// Where changes are saved; null means they are kept in memory only.
   SharedPreferences? _prefs;
@@ -43,12 +45,14 @@ class AppSettings extends ChangeNotifier {
       themeMode: themeMode,
       useBinary: prefs.getBool(_binaryKey) ?? false,
       aiEnabled: prefs.getBool(_aiKey) ?? false,
+      explainProofs: prefs.getBool(_explainKey) ?? false,
     ).._prefs = prefs;
   }
 
   ThemeMode _themeMode;
   bool _useBinary;
   bool _aiEnabled;
+  bool _explainProofs;
 
   /// Light, dark, or follow the phone (until the user picks one).
   ThemeMode get themeMode => _themeMode;
@@ -81,4 +85,16 @@ class AppSettings extends ChangeNotifier {
     notifyListeners();
     _prefs?.setBool(_aiKey, value);
   }
+
+  /// Offer Claude's explanations of proofs. Remembered while [aiEnabled] is
+  /// off, but only takes effect with it on: see [showExplanations].
+  bool get explainProofs => _explainProofs;
+  set explainProofs(bool value) {
+    if (value == _explainProofs) return;
+    _explainProofs = value;
+    notifyListeners();
+    _prefs?.setBool(_explainKey, value);
+  }
+
+  bool get showExplanations => _aiEnabled && _explainProofs;
 }

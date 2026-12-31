@@ -46,13 +46,18 @@ logic problems. The web build still works but is secondary.
   arguments**, which warn that the data will be permanently lost before
   deleting anything.
 - **AI features** *(in progress)* – off by default. Turning them on in
-  Settings adds a place to enter your own Claude API key, which the
-  coming AI features will use.
+  Settings adds a place to enter your own Claude API key (from the
+  [Claude Console](https://platform.claude.com)), and these options:
+  - **Explain proofs** – adds an **Explain proof** button under each
+    proof. Claude then explains the steps in plain language. It is only
+    asked when you tap the button, and each answer uses a little of your
+    API credit.
 - **Syntax help** – the ? button in either editor lists every connective
   and the ways to type it.
 
-Everything is stored only on the device; the app makes no network
-requests yet. Settings and saved items use `shared_preferences`. The
+Everything is stored only on the device. The app goes online only when you
+tap a button that asks Claude, which sends that proof and your API key to
+the Claude API. Settings and saved items use `shared_preferences`. The
 Claude API key is kept apart: on Android it is encrypted with a key held
 by the Android Keystore (`flutter_secure_storage`) and left out of
 backups, and on the web it is never saved, only kept until the page
@@ -88,6 +93,9 @@ lib/
     validity.dart           Valid / invalid (with counterexample) check
     rules.dart              Rules of inference and replacement
     proof_search.dart       Proof search (hMax) and proof checker
+  ai/
+    claude_client.dart      Asks the Claude API a question
+    proof_explainer.dart    What Claude is told when explaining a proof
   ui/
     screens/                Full pages (home shell with nav bar, the
                             shared saved list, truth table and argument
