@@ -22,9 +22,9 @@ class DeleteAllTile<L extends SavedLibrary> extends StatelessWidget {
       context,
       title: 'Delete all ${_nouns(2)}?',
       message:
-          'All $count saved ${_nouns(count)} will be permanently deleted '
-          "from this device. You will lose all of this data and it can't be "
-          'undone.',
+          '${count == 1 ? 'Your' : 'All $count'} saved ${_nouns(count)} will '
+          'be permanently deleted from this device. You will lose all of this '
+          "data, and it can't be undone.",
       action: 'Delete all',
     );
     if (!confirmed || !context.mounted) return;
