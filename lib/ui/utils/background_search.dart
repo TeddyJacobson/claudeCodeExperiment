@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../logic/expression.dart';
+import '../../logic/proof.dart';
 import '../../logic/proof_search.dart';
 
 /// Runs [findProof] without freezing the app, which a high limit otherwise

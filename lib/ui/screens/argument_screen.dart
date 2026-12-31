@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import '../../ai/claude_client.dart';
 import '../../ai/proof_writer.dart';
 import '../../logic/expression.dart';
-import '../../logic/proof_search.dart';
+import '../../logic/proof.dart';
 import '../../logic/validity.dart';
 import '../models/api_key_store.dart';
 import '../models/app_settings.dart';
@@ -33,7 +33,7 @@ import '../widgets/syntax_help_dialog.dart';
 /// The name, Save button and unsaved-changes check come from
 /// [EditorScaffold]. "Generate proof" first checks validity with a truth
 /// table: an invalid argument gets a counterexample, a valid one a
-/// step-by-step proof, found by the hMax search (`logic/proof_search.dart`)
+/// step-by-step proof, found by the hMax search (`logic/proof.dart`)
 /// or written by Claude (`ai/proof_writer.dart`), as chosen in Settings.
 class ArgumentScreen extends StatefulWidget {
   /// Opens [argument] for editing, or a blank new one if it is null.

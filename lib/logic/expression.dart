@@ -99,6 +99,16 @@ sealed class Expression {
     return result;
   }
 
+  /// This expression and everything it is made of, down to the variables.
+  Set<Expression> get parts => {
+    this,
+    ...switch (this) {
+      Variable() || Constant() => const <Expression>{},
+      Not(:final operand) => operand.parts,
+      Binary(:final left, :final right) => {...left.parts, ...right.parts},
+    },
+  };
+
   void _collectVariables(Set<String> into);
   void _collectCompound(List<Expression> into);
 

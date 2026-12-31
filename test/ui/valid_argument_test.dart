@@ -1,4 +1,5 @@
 import 'package:discrete_math_solver/logic/parser.dart';
+import 'package:discrete_math_solver/logic/proof.dart';
 import 'package:discrete_math_solver/logic/proof_search.dart';
 import 'package:discrete_math_solver/logic/rules.dart';
 import 'package:discrete_math_solver/main.dart';

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../ai/claude_client.dart';
 import '../../ai/proof_explainer.dart';
 import '../../logic/expression.dart';
-import '../../logic/proof_search.dart';
+import '../../logic/proof.dart';
 import '../models/api_key_store.dart';
 import '../models/app_settings.dart';
 import '../models/notifier_scope.dart';

@@ -1,4 +1,4 @@
-import '../../logic/proof_search.dart';
+import '../../logic/proof.dart';
 import 'saved_item.dart';
 
 /// An argument the user saved in the Direct Proof Solver: its premises,

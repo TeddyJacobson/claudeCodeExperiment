@@ -1,5 +1,5 @@
 import '../logic/expression.dart';
-import '../logic/proof_search.dart';
+import '../logic/proof.dart';
 import 'claude_client.dart';
 
 String _system({required bool checked}) =>

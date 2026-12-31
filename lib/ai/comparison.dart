@@ -1,5 +1,6 @@
 import '../logic/expression.dart';
 import '../logic/parser.dart';
+import '../logic/proof.dart';
 import '../logic/proof_search.dart';
 import 'claude_client.dart';
 import 'proof_writer.dart';

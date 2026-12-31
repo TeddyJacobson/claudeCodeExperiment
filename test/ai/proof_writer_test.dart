@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:discrete_math_solver/ai/claude_client.dart';
 import 'package:discrete_math_solver/ai/proof_writer.dart';
 import 'package:discrete_math_solver/logic/parser.dart';
+import 'package:discrete_math_solver/logic/proof.dart';
 import 'package:discrete_math_solver/logic/proof_search.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;

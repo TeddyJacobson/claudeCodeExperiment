@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import '../logic/expression.dart';
-import '../logic/proof_search.dart';
+import '../logic/proof.dart';
 import '../logic/rules.dart';
 import 'claude_client.dart';
 

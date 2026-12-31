@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:discrete_math_solver/logic/expression.dart';
 import 'package:discrete_math_solver/logic/parser.dart';
+import 'package:discrete_math_solver/logic/proof.dart';
 import 'package:discrete_math_solver/logic/proof_search.dart';
 import 'package:discrete_math_solver/logic/validity.dart';
 import 'package:flutter_test/flutter_test.dart';
