@@ -5,7 +5,7 @@
     "display": "standalone",
     "background_color": "#131313",
     "theme_color": "#131313",
-    "description": "Solve propositional logic problems: truth tables and more.",
+    "description": "Solve propositional logic problems: truth tables and step-by-step proofs.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
