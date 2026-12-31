@@ -2,9 +2,10 @@ import '../logic/expression.dart';
 import '../logic/proof_search.dart';
 import 'claude_client.dart';
 
-const _system = '''
+String _system({required bool checked}) =>
+    '''
 You explain finished propositional logic proofs to a student in a first
-discrete math course. The proof you are given is already checked and correct.
+discrete math course. ${checked ? 'The proof you are given is\nalready checked and correct.' : 'The proof you are given was\nwritten by an AI and may contain a mistake. If a step does not follow, say so.'}
 
 Start with one or two sentences on the overall idea of the proof. Then go
 through the steps after the premises in order, each as its own short paragraph
@@ -22,7 +23,7 @@ Future<String> explainProof(
   Proof proof,
   Expression conclusion,
 ) => claude.ask(
-  system: _system,
+  system: _system(checked: !proof.byClaude),
   prompt: [
     'Conclusion to prove: $conclusion',
     '',

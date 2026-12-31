@@ -63,18 +63,21 @@ class ProofStep {
 /// A proof: the premises first, each later line justified by earlier ones,
 /// ending with the conclusion.
 class Proof {
-  const Proof(this.steps);
+  const Proof(this.steps, {this.byClaude = false});
 
   final List<ProofStep> steps;
 
-  /// The stored form.
+  /// Written by Claude, so its steps may be wrong, unlike [findProof]'s.
+  final bool byClaude;
+
+  /// The stored form of the steps.
   List<Object> toJson() => [for (final step in steps) step.toJson()];
 
   /// Reads a proof written by [toJson]; throws if it is not in that shape.
   /// It may still be wrong, so use [checkProof] before trusting it.
-  factory Proof.fromJson(List<dynamic> json) => Proof([
+  factory Proof.fromJson(List<dynamic> json, {bool byClaude = false}) => Proof([
     for (final step in json) ProofStep.fromJson(step as Map<String, dynamic>),
-  ]);
+  ], byClaude: byClaude);
 
   /// One numbered step per line: "3. q [1, 2, Modus ponens]".
   @override
@@ -376,6 +379,21 @@ class _ProofSearch {
   }
 }
 
+/// Whether [proof] has the form of a proof of this argument: its premise
+/// lines are all from [premises], every other line cites only earlier ones,
+/// and [conclusion] is one of its lines. Does not check the rules: see
+/// [checkProof].
+bool proofFits(Proof proof, List<Expression> premises, Expression conclusion) {
+  for (final (i, step) in proof.steps.indexed) {
+    if (step.rule == premiseName) {
+      if (!premises.contains(step.line) || step.from.isNotEmpty) return false;
+    } else if (step.from.isEmpty || step.from.any((n) => n < 1 || n > i)) {
+      return false;
+    }
+  }
+  return proof.steps.any((step) => step.line == conclusion);
+}
+
 /// Checks [proof] line by line: its premise lines are all from
 /// [premises], every other line follows from the earlier lines it cites
 /// by the rule it names, and [conclusion] is one of its lines (the last,
@@ -384,14 +402,9 @@ class _ProofSearch {
 /// Independent of the search, so it can also check proofs from elsewhere.
 bool checkProof(Proof proof, List<Expression> premises, Expression conclusion) {
   final steps = proof.steps;
-  if (steps.isEmpty || !steps.any((s) => s.line == conclusion)) return false;
-  for (final (i, step) in steps.indexed) {
-    if (step.rule == premiseName) {
-      if (!premises.contains(step.line) || step.from.isNotEmpty) return false;
-      continue;
-    }
-    // Cited lines must come earlier.
-    if (step.from.any((n) => n < 1 || n > i)) return false;
+  if (!proofFits(proof, premises, conclusion)) return false;
+  for (final step in steps) {
+    if (step.rule == premiseName) continue;
     final from = [for (final n in step.from) steps[n - 1].line];
     final parts = <Expression>{};
     _ProofSearch._collectParts(step.line, parts);

@@ -21,7 +21,7 @@ class ClaudeClient {
 
   static const _model = 'claude-opus-5-6';
   static final _url = Uri.https('api.anthropic.com', '/v1/messages');
-  static const _timeout = Duration(seconds: 90);
+  static const _timeout = Duration(minutes: 3);
 
   /// Makes the connection; tests swap in a fake one.
   @visibleForTesting
@@ -34,11 +34,13 @@ class ClaudeClient {
   /// Throws a [ClaudeException] if there is no complete answer.
   ///
   /// [effort] ('low', 'medium', 'high'...) is how hard Claude thinks first:
-  /// more is slower and costs more.
+  /// more is slower and costs more. With a JSON [schema], the answer is JSON
+  /// in that shape.
   Future<String> ask({
     required String system,
     required String prompt,
     String effort = 'medium',
+    Map<String, Object>? schema,
   }) async {
     final http.Response response;
     try {
@@ -55,8 +57,12 @@ class ClaudeClient {
             },
             body: jsonEncode({
               'model': _model,
-              'max_tokens': 8000, // includes Claude's thinking
-              'output_config': {'effort': effort},
+              'max_tokens': 16000, // includes Claude's thinking
+              'output_config': {
+                'effort': effort,
+                if (schema != null)
+                  'format': {'type': 'json_schema', 'schema': schema},
+              },
               // If a safety filter wrongly declines, another model answers.
               'fallbacks': 'default',
               'system': system,
