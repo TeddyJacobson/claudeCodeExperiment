@@ -11,7 +11,7 @@ import '../widgets/run_button.dart';
 import '../widgets/scrollbar_view.dart';
 
 /// Has hMax and Claude prove the same arguments, one at a time, and shows
-/// how long each took and whether its proof was correct.
+/// how long each took, whether its proof was correct, and how long it was.
 ///
 /// Starts only on a tap, since it costs the user API credit.
 class ComparisonScreen extends StatefulWidget {
@@ -109,7 +109,6 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
                   style: TextStyle(color: theme.colorScheme.error),
                 ),
               ),
-            if (done) ...[const SizedBox(height: 16), _summary(theme)],
             if (_hMax.isNotEmpty) ...[
               const SizedBox(height: 16),
               RuledTable(
@@ -118,7 +117,7 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
                 rows: [
                   for (final (i, hMax) in _hMax.indexed)
                     [
-                      Text('${comparisonArguments[i]}'),
+                      Text('${i + 1}. ${comparisonArguments[i]}'),
                       _AttemptCell(hMax),
                       if (i < _claude.length)
                         _AttemptCell(_claude[i])
@@ -128,21 +127,22 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
                 ],
               ),
             ],
+            if (done) ...[const SizedBox(height: 24), ..._stats(theme)],
           ],
         ),
       ),
     );
   }
 
-  /// The totals once every argument is done.
-  Widget _summary(ThemeData theme) {
+  /// The totals and proof lengths once every argument is done.
+  List<Widget> _stats(ThemeData theme) {
     Duration total(List<Attempt> attempts) =>
         attempts.fold(Duration.zero, (sum, attempt) => sum + attempt.time);
-    String line(String name, List<Attempt> attempts) {
-      final correct = attempts.where((attempt) => attempt.correct).length;
-      return '$name: $correct of ${attempts.length} correct, '
-          '${formatTime(total(attempts) ~/ attempts.length)} on average';
-    }
+    List<Widget> row(String name, String Function(List<Attempt>) stat) => [
+      Text(name),
+      Text(stat(_hMax)),
+      Text(stat(_claude)),
+    ];
 
     final hMax = total(_hMax).inMicroseconds;
     final claude = total(_claude).inMicroseconds;
@@ -150,24 +150,38 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
     final (faster, ratio) = hMax <= claude
         ? ('hMax', claude / (hMax == 0 ? 1 : hMax))
         : ('Claude', hMax / (claude == 0 ? 1 : claude));
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '$faster was about ${formatRatio(ratio)} times faster',
-              style: theme.textTheme.titleMedium,
-            ),
-            const SizedBox(height: 8),
-            Text(line('hMax', _hMax)),
-            Text(line('Claude', _claude)),
-          ],
-        ),
+    return [
+      Text(
+        '$faster was about ${formatRatio(ratio)} times faster',
+        style: theme.textTheme.titleMedium,
       ),
-    );
+      const SizedBox(height: 8),
+      RuledTable(
+        headers: const ['Overall', 'hMax', 'Claude'],
+        columnWidths: const {0: FlexColumnWidth(1.6)},
+        rows: [
+          row('Correct proofs', (attempts) {
+            final correct = attempts.where((attempt) => attempt.correct).length;
+            return '$correct of ${attempts.length}';
+          }),
+          row(
+            'Average time',
+            (attempts) => formatTime(total(attempts) ~/ attempts.length),
+          ),
+          for (var i = 0; i < comparisonArguments.length; i++)
+            row(
+              'Length of proof ${i + 1}',
+              (attempts) => switch (attempts[i].steps) {
+                null => '–',
+                1 => '1 step',
+                final steps => '$steps steps',
+              },
+            ),
+        ],
+      ),
+      const SizedBox(height: 8),
+      Text('Lengths include the premises.', style: theme.textTheme.bodySmall),
+    ];
   }
 }
 

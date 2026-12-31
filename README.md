@@ -64,8 +64,9 @@ logic problems. The web build still works but is secondary.
     with a truth table. Turning Gen AI features off removes saved proofs
     that Claude wrote (after a warning).
   - **Compare hMax and Claude** – has both prove the same five arguments
-    and shows how long each took and whether every step of its proof was
-    correct. Claude's times include the trip over the internet.
+    and shows how long each took, whether every step of its proof was
+    correct, and how many steps it has. Claude's times include the trip
+    over the internet.
 - **Syntax help** – the ? button in either editor lists every connective
   and the ways to type it.
 

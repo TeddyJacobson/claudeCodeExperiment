@@ -84,9 +84,25 @@ void main() {
     await tester.tap(find.text('Start comparison'));
     await tester.pumpAndSettle();
     expect(asked, 5);
-    expect(find.textContaining('hMax: 5 of 5 correct'), findsOneWidget);
-    expect(find.textContaining('Claude: 3 of 5 correct'), findsOneWidget);
-    expect(find.textContaining('times faster'), findsOneWidget);
+    expect(find.text('5 of 5'), findsOneWidget); // hMax
+    expect(find.text('3 of 5'), findsOneWidget); // Claude
+    // The stats come after the table of arguments.
+    expect(
+      tester.getTopLeft(find.textContaining('times faster')).dy,
+      greaterThan(
+        tester
+            .getTopLeft(find.textContaining('${comparisonArguments.last}'))
+            .dy,
+      ),
+    );
+    // Claude's wrong proof (3 premises and 1 step) has a length; its
+    // unusable answer has none. Its other proofs are copies of hMax's.
+    expect(find.text('4 steps'), findsOneWidget);
+    expect(find.text('–'), findsOneWidget);
+    for (final argument in comparisonArguments.skip(2)) {
+      final proof = findProof(argument.premises, argument.conclusion)!;
+      expect(find.text('${proof.steps.length} steps'), findsAtLeast(2));
+    }
     expect(find.byIcon(Icons.close), findsNWidgets(2));
     expect(tester.takeException(), isNull); // fits on a phone
   });
@@ -104,7 +120,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(asked, 1);
     expect(find.textContaining('Stopped early'), findsOneWidget);
-    expect(find.textContaining('correct,'), findsNothing);
+    expect(find.text('Correct proofs'), findsNothing);
     expect(find.text('Run again'), findsOneWidget);
   });
 

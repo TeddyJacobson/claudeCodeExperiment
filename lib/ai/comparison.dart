@@ -27,8 +27,9 @@ final comparisonArguments = [
   ComparisonArgument(['p -> q', 'p -> r', '~(q & r)', 's || p'], 's'),
 ];
 
-/// How one method did on one argument.
-typedef Attempt = ({Duration time, bool correct});
+/// How one method did on one argument. [steps] is the length of its proof,
+/// premises included and right or wrong; null if it gave none.
+typedef Attempt = ({Duration time, bool correct, int? steps});
 
 /// Times the hMax search on [argument], with its default limit so that
 /// results can be compared between runs.
@@ -62,4 +63,5 @@ Attempt _score(ComparisonArgument argument, Duration time, Proof? proof) => (
   correct:
       proof != null &&
       checkProof(proof, argument.premises, argument.conclusion),
+  steps: proof?.steps.length,
 );
