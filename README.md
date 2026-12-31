@@ -41,8 +41,9 @@ logic problems. The web build still works but is secondary.
   tables.
 - **Bottom navigation bar** – Truth Table, Direct Proof and Settings
   tabs.
-- **Tutorial** – the first time the app opens, three popups point at the
-  tabs in turn, saying what each is for and what its limits are.
+- **Tutorial** – the first time the app opens, a welcome is followed by three
+  popups that point at the tabs in turn, saying what each is for and what
+  its limits are.
 - **Settings** – theme (Light, Dark, or System to follow the phone) and
   whether truth values show as T/F or 1/0. The 1/0 choice applies to the
   table values, column headers, summary chips and the True/False symbol

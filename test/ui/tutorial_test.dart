@@ -33,7 +33,13 @@ void main() {
 
   testWidgets('goes through the tabs on first open only', (tester) async {
     await launch(tester);
-    expect(find.text('1 of 3'), findsOneWidget);
+    expect(find.text('Welcome!'), findsOneWidget);
+    expect(find.byKey(const Key('tutorial arrow')), findsNothing);
+    expect(selectedTab(tester), 0);
+
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    expect(selectedTab(tester), 0);
     expectPointsAt(tester, 'Truth Table');
     expect(find.textContaining('250 characters'), findsOneWidget);
     expect(find.textContaining('12 variables'), findsOneWidget);
@@ -42,7 +48,7 @@ void main() {
     await tester.tap(find.text('Create new').first, warnIfMissed: false);
     await tester.tap(find.byIcon(Icons.settings_outlined), warnIfMissed: false);
     await tester.pumpAndSettle();
-    expect(find.text('1 of 3'), findsOneWidget);
+    expect(find.text('2 of 4'), findsOneWidget);
 
     await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
@@ -55,27 +61,28 @@ void main() {
     expect(selectedTab(tester), 2);
     expectPointsAt(tester, 'Settings');
     expect(find.textContaining('off to begin with'), findsOneWidget);
+    expect(find.textContaining('delete all your saved'), findsOneWidget);
     expect(find.text('Skip'), findsNothing);
 
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
-    expect(find.text('3 of 3'), findsNothing);
+    expect(find.text('4 of 4'), findsNothing);
     expect(selectedTab(tester), 0);
     await tester.tap(find.text('Create new').first);
     await tester.pumpAndSettle();
     expect(find.text('Untitled'), findsOneWidget);
 
     await launch(tester);
-    expect(find.text('1 of 3'), findsNothing);
+    expect(find.text('1 of 4'), findsNothing);
   });
 
   testWidgets('can be skipped for good', (tester) async {
     await launch(tester);
     await tester.tap(find.text('Skip'));
     await tester.pumpAndSettle();
-    expect(find.text('1 of 3'), findsNothing);
+    expect(find.text('1 of 4'), findsNothing);
     await launch(tester);
-    expect(find.text('1 of 3'), findsNothing);
+    expect(find.text('1 of 4'), findsNothing);
   });
 
   testWidgets('comes back if the app is closed part-way', (tester) async {
@@ -83,7 +90,7 @@ void main() {
     await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
     await launch(tester);
-    expect(find.text('1 of 3'), findsOneWidget);
+    expect(find.text('1 of 4'), findsOneWidget);
   });
 
   testWidgets("the phone's back button goes back a step", (tester) async {
@@ -92,18 +99,18 @@ void main() {
     await tester.pumpAndSettle();
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.text('1 of 3'), findsOneWidget);
+    expect(find.text('1 of 4'), findsOneWidget);
   });
 
   testWidgets('fits with a very large font', (tester) async {
     tester.platformDispatcher.textScaleFactorTestValue = 2.5;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await launch(tester);
-    await tester.tap(find.text('Next'));
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
-    await tester.tap(find.text('Next'));
-    await tester.pumpAndSettle();
+    for (var step = 1; step < 4; step++) {
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }
     expect(find.text('Done').hitTestable(), findsOneWidget);
   });
 }

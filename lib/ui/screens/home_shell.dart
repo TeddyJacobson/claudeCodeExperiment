@@ -23,6 +23,13 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _page = 0;
+  int _tutorialStep = 0;
+
+  /// Moves to a step of the tutorial, showing the tab it is about.
+  void _showStep(int step) => setState(() {
+    _tutorialStep = step;
+    _page = TutorialPopup.tabFor(step);
+  });
 
   void _endTutorial() {
     AppSettings.read(context).markTutorialSeen();
@@ -31,7 +38,6 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
-    // Each step of the tutorial shows the tab it is about.
     final inTutorial = !AppSettings.of(context).tutorialSeen;
     // IndexedStack keeps each tab alive (e.g. the list's scroll position)
     // while the other one is shown.
@@ -51,9 +57,9 @@ class _HomeShellState extends State<HomeShell> {
     );
     return PopScope(
       // The phone's back button goes back a step.
-      canPop: !inTutorial || _page == 0,
+      canPop: !inTutorial || _tutorialStep == 0,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) setState(() => _page--);
+        if (!didPop) _showStep(_tutorialStep - 1);
       },
       child: Scaffold(
         body: Stack(
@@ -61,9 +67,9 @@ class _HomeShellState extends State<HomeShell> {
             ExcludeFocus(excluding: inTutorial, child: pages),
             if (inTutorial)
               TutorialPopup(
-                step: _page,
-                onNext: () => _page + 1 < TutorialPopup.stepCount
-                    ? setState(() => _page++)
+                step: _tutorialStep,
+                onNext: () => _tutorialStep + 1 < TutorialPopup.stepCount
+                    ? _showStep(_tutorialStep + 1)
                     : _endTutorial(),
                 onSkip: _endTutorial,
               ),
