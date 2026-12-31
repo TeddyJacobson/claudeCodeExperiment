@@ -268,6 +268,7 @@ void main() {
   });
 
   testWidgets('Settings can delete all arguments', (tester) async {
+    usePhoneScreen(tester);
     for (final id in ['a', 'b']) {
       arguments.save(
         SavedArgument(id: id, name: id, lastEdited: DateTime.now()),

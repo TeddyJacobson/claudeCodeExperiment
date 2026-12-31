@@ -45,11 +45,18 @@ logic problems. The web build still works but is secondary.
   Settings also has **Delete all truth tables** and **Delete all
   arguments**, which warn that the data will be permanently lost before
   deleting anything.
+- **AI features** *(in progress)* – off by default. Turning them on in
+  Settings adds a place to enter your own Claude API key, which the
+  coming AI features will use.
 - **Syntax help** – the ? button in either editor lists every connective
   and the ways to type it.
 
-Everything is stored only on the device (with `shared_preferences`); the
-app makes no network requests.
+Everything is stored only on the device; the app makes no network
+requests yet. Settings and saved items use `shared_preferences`. The
+Claude API key is kept apart: on Android it is encrypted with a key held
+by the Android Keystore (`flutter_secure_storage`) and left out of
+backups, and on the web it is never saved, only kept until the page
+closes.
 
 Propositions can be typed with a normal keyboard or with the symbol buttons:
 
@@ -90,8 +97,9 @@ lib/
                             and ruled tables, scroll view, syntax help and
                             rules dialogs)
     models/                 UI state and saved data (proposition fields,
-                            app settings, a generic saved-item library
-                            with one subclass per feature, device storage)
+                            app settings, the API key, a generic
+                            saved-item library with one subclass per
+                            feature, device storage)
     theme/                  Colours and fonts
     utils/                  Small helpers (text insertion, T/F highlighting,
                             "last edited" labels, shortening long names)

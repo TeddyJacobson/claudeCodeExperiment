@@ -10,7 +10,11 @@ import 'notifier_scope.dart';
 /// setting changes.
 class AppSettings extends ChangeNotifier {
   /// In-memory settings that are not saved (the default for tests).
-  AppSettings({this._themeMode = ThemeMode.system, this._useBinary = false});
+  AppSettings({
+    this._themeMode = ThemeMode.system,
+    this._useBinary = false,
+    this._aiEnabled = false,
+  });
 
   /// The app's settings (provided by a [NotifierScope] at the root).
   static AppSettings of(BuildContext context) =>
@@ -20,6 +24,7 @@ class AppSettings extends ChangeNotifier {
   // means the user never chose, so the app follows the phone.
   static const _themeKey = 'theme_mode';
   static const _binaryKey = 'use_binary';
+  static const _aiKey = 'ai_enabled';
 
   /// Where changes are saved; null means they are kept in memory only.
   SharedPreferences? _prefs;
@@ -37,11 +42,13 @@ class AppSettings extends ChangeNotifier {
     return AppSettings(
       themeMode: themeMode,
       useBinary: prefs.getBool(_binaryKey) ?? false,
+      aiEnabled: prefs.getBool(_aiKey) ?? false,
     ).._prefs = prefs;
   }
 
   ThemeMode _themeMode;
   bool _useBinary;
+  bool _aiEnabled;
 
   /// Light, dark, or follow the phone (until the user picks one).
   ThemeMode get themeMode => _themeMode;
@@ -64,5 +71,14 @@ class AppSettings extends ChangeNotifier {
     _useBinary = value;
     notifyListeners();
     _prefs?.setBool(_binaryKey, value);
+  }
+
+  /// Offer the features that use Claude. Off until the user opts in.
+  bool get aiEnabled => _aiEnabled;
+  set aiEnabled(bool value) {
+    if (value == _aiEnabled) return;
+    _aiEnabled = value;
+    notifyListeners();
+    _prefs?.setBool(_aiKey, value);
   }
 }

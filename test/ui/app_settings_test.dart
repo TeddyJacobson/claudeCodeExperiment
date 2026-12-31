@@ -4,21 +4,24 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  test('nothing saved: follow the phone, show T/F', () async {
+  test('nothing saved: follow the phone, show T/F, AI off', () async {
     SharedPreferences.setMockInitialValues({});
     final settings = await AppSettings.load();
     expect(settings.themeMode, ThemeMode.system);
     expect(settings.useBinary, isFalse);
+    expect(settings.aiEnabled, isFalse);
   });
 
   test('changes are saved and restored on the next load', () async {
     SharedPreferences.setMockInitialValues({});
     final settings = await AppSettings.load()
       ..themeMode = ThemeMode.dark
-      ..useBinary = true;
+      ..useBinary = true
+      ..aiEnabled = true;
     var reloaded = await AppSettings.load();
     expect(reloaded.themeMode, ThemeMode.dark);
     expect(reloaded.useBinary, isTrue);
+    expect(reloaded.aiEnabled, isTrue);
 
     settings
       ..themeMode = ThemeMode.light

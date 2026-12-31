@@ -6,9 +6,11 @@ import '../models/notifier_scope.dart';
 import '../models/saved_library.dart';
 import '../models/table_library.dart';
 import '../theme/truth_colors.dart';
+import '../widgets/api_key_tile.dart';
 
 /// App-wide choices: theme (light, dark, or the phone's default) and how
-/// truth values are shown (T/F or 1/0), plus deleting all saved items.
+/// truth values are shown (T/F or 1/0), the opt-in AI features, and
+/// deleting all saved items.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
@@ -55,6 +57,16 @@ class SettingsScreen extends StatelessWidget {
             selected: settings.useBinary,
             onChanged: (binary) => settings.useBinary = binary,
           ),
+          const Divider(),
+          SwitchListTile(
+            secondary: const Icon(Icons.auto_awesome_outlined),
+            title: const Text('AI features'),
+            subtitle: const Text('Use Claude with your own API key'),
+            value: settings.aiEnabled,
+            onChanged: (on) => settings.aiEnabled = on,
+          ),
+          // Everything else about AI stays out of the way until it is on.
+          if (settings.aiEnabled) const ApiKeyTile(),
           const Divider(),
           // Points out the gentler, one-at-a-time way to delete first.
           Padding(
