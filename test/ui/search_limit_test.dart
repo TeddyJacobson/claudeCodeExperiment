@@ -46,6 +46,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Formulas to try: 5,000'), findsOneWidget);
 
+    // The test font is wide enough to push it down.
+    await tester.ensureVisible(find.byType(Slider));
     await tester.drag(find.byType(Slider), const Offset(300, 0));
     await tester.pumpAndSettle();
     expect(settings.searchLimit, 20000);
