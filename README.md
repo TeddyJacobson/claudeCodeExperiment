@@ -29,8 +29,8 @@ logic problems. The web build still works but is secondary.
   argument gets a counterexample (truth values that make every premise
   true and the conclusion false), and a valid one gets a step-by-step proof
   table (step, statement, and justification) using the standard rules of
-  inference and replacement, found by a level-by-level search from the
-  premises that meets a short backward search from the conclusion.
+  inference and replacement, found by the search described
+  [below](#how-the-proof-search-works).
   The **Rules** button (book icon) lists every rule the solver can use.
 
   Proofs are direct: each line follows from earlier ones, with no
@@ -100,6 +100,35 @@ Propositions can be typed with a normal keyboard or with the symbol buttons:
 Precedence (tightest first): ¬, then ∧ and ↑, ∨, ⊕, →, ↔. `→` is
 right-associative; chains of `↑` are always shown with parentheses.
 
+## How the proof search works
+
+The Direct Proof Solver uses a variation on
+[Dijkstra's algorithm](https://en.wikipedia.org/wiki/Dijkstra%27s_algorithm),
+the classic way to find the shortest route on a map. Here the places are
+formulas, the premises are the starting points, and every use of a rule is a
+road to another formula.
+
+1. Every formula the search can reach gets a score: the steps taken to reach
+   it plus its size (how many variables, constants, and connectives it has).
+2. The formula with the lowest score is tried next. Every rule is applied to
+   it, which reaches more formulas.
+3. This repeats until there is a proof, or until the search runs out of time
+   or reaches the **Proof Search Limit** in Settings.
+
+It differs from the textbook algorithm in a few ways:
+
+- A rule can need two lines, so a formula's step count is one more than the
+  step counts of all the lines it uses added together.
+- Dijkstra's algorithm would score by steps alone. Adding the size means short
+  formulas, which are the most useful, don't have to wait behind long ones.
+- So that long formulas still get a turn, pieces of the argument count as
+  size 1, and every fifth formula is picked by its steps alone.
+- A short search backward from the conclusion comes first. Reaching any of
+  the formulas it finds completes the proof.
+
+Because of the size, the first proof found may not be the shortest, so the
+search goes on for a while to look for a shorter one.
+
 ## Project layout
 
 ```
@@ -114,8 +143,8 @@ lib/
     validity.dart           Valid / invalid (with counterexample) check
     rules.dart              Rules of inference and replacement
     proof.dart              A proof, and the checker that judges one
-    proof_search.dart       Finds proofs (forward by level, plus a short
-                            backward search)
+    proof_search.dart       Finds proofs (a variation on Dijkstra's
+                            algorithm)
   ai/
     claude_client.dart      Asks the Claude API a question
     proof_explainer.dart    What Claude is told when explaining a proof

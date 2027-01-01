@@ -49,11 +49,12 @@ class _SearchLimitDialog extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             const Text(
-              'By default, the Direct Proof Solver works outward from the '
-              'premises one step at a time, after a brief backward search '
-              'from the conclusion. This setting changes how many formulas '
-              'it tries before giving up. A higher limit can prove harder '
-              'arguments, but may take longer.',
+              'By default, the Direct Proof Solver uses a variation on '
+              "Dijkstra's algorithm. Starting from the premises, it usually "
+              'tries the formula with the lowest score next: the steps taken '
+              'to reach it plus its size. This setting changes how many '
+              'formulas it tries before giving up. A higher limit can prove '
+              'harder arguments, but may take longer.',
             ),
             const SizedBox(height: 8),
             // Stops only at the options.
