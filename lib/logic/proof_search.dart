@@ -1,25 +1,32 @@
 /// Finds a step-by-step proof that a conclusion follows from premises,
 /// using the laws in `rules.dart`.
 ///
-/// It works outward from the premises, level by level, like a breadth-first
-/// search. Premises are on level 0, and any other formula is one level above
-/// the highest line it uses, so its level is the longest chain of steps
-/// behind it. Each formula remembers the rule and lines that reached it, which
-/// is all a proof needs.
+/// It is a variation on Dijkstra's shortest path algorithm. Think of every
+/// formula as a place on a map, with the premises as the starting points and
+/// each use of a rule as a road. The search keeps a list of formulas it can
+/// reach but hasn't tried, and always tries the one with the lowest score
+/// next: applying every rule to it adds more formulas to the list. Each formula
+/// remembers the rule and lines that reached it, which is all a proof needs.
 ///
-/// Within a level, formulas are tried in order of their step count (roughly,
-/// how many steps it took to reach them) plus their size: few steps keep
-/// proofs short, and short formulas lead to fewer dead ends. Nothing here
-/// estimates how close a formula is to the conclusion.
+/// There are two differences from the textbook algorithm:
 ///
-/// (In planning terms, the level is a formula's hMax cost, and the step count
-/// is close to its hAdd cost. They only order the search, though; they aren't
-/// used as heuristics.)
+///  * A rule may need two lines, so a formula's distance (its step count) is
+///    one more than the step counts of all the lines it uses added together.
+///  * The score is the step count plus the formula's size. Few steps keep
+///    proofs short, and short formulas lead to fewer dead ends. The first proof
+///    found may not be the shortest, though (see `_enough`).
+///
+/// Size alone would keep the search from ever getting to long formulas, so
+/// pieces of the argument count as size 1, and every fifth formula is picked
+/// by step count only, like plain Dijkstra. Measured: each part of this
+/// proves arguments that the others don't.
+///
+/// Nothing here estimates how close a formula is to the conclusion.
 ///
 /// A short search backward from the conclusion comes first. It finds formulas
 /// that lead to the conclusion in a few steps, mostly by replacements (which
 /// work both ways). The forward search can then finish at any of them, which
-/// takes far fewer levels than reaching the conclusion itself.
+/// is much nearer than the conclusion itself.
 ///
 /// Without limits there would be endless new formulas (p, p ∨ q,
 /// (p ∨ q) ∨ q...), so the search only keeps formulas no bigger than
@@ -28,6 +35,7 @@
 /// away from one), and gives up after its limit.
 library;
 
+import 'dart:collection';
 import 'dart:math';
 
 import 'expression.dart';
@@ -87,16 +95,14 @@ Proof? findProof(
   int limit = defaultSearchLimit,
 }) => searchForProof(premises, conclusion, limit: limit).proof;
 
-/// How a formula was reached: on its lowest level, in the fewest steps.
+/// The way to reach a formula in the fewest steps found so far.
 class _Derivation {
-  const _Derivation(this.rule, this.from, this.level, this.stepCount);
+  const _Derivation(this.rule, this.from, this.stepCount);
 
   final String rule;
   final List<Expression> from;
 
-  /// See the library comment. The step count counts a step again each time
-  /// its line is used.
-  final int level;
+  /// See the library comment. A step counts again each time its line is used.
   final int stepCount;
 }
 
@@ -113,6 +119,26 @@ class _Route {
   final int length;
 }
 
+/// Formulas in order of a score, lowest first; those added first win ties.
+class _ScoreQueue {
+  final _byScore = SplayTreeMap<int, Queue<(Expression, _Derivation)>>();
+
+  bool get isNotEmpty => _byScore.isNotEmpty;
+
+  void add(int score, Expression formula, _Derivation derivation) =>
+      _byScore.putIfAbsent(score, Queue.new).add((formula, derivation));
+
+  (Expression, _Derivation) removeFirst() {
+    final score = _byScore.firstKey()!;
+    final sameScore = _byScore[score]!;
+    final first = sameScore.removeFirst();
+    if (sameScore.isEmpty) _byScore.remove(score);
+    return first;
+  }
+
+  void clear() => _byScore.clear();
+}
+
 class _ProofSearch {
   _ProofSearch(this.premises, this.conclusion, this.limit, this.maxTime) {
     final argument = [...premises, conclusion];
@@ -126,6 +152,7 @@ class _ProofSearch {
     ].reduce(max);
 
     final parts = {for (final formula in argument) ...formula.parts};
+    _pieces = parts.toSet();
     _addWrittenOut(parts);
     _targets.addAll(parts);
     _addVariants(parts);
@@ -208,6 +235,10 @@ class _ProofSearch {
   /// What Addition and Conjunction may build (see the constructor).
   final _targets = <Expression>{};
 
+  /// Every formula inside the premises and the conclusion, and they
+  /// themselves.
+  late final Set<Expression> _pieces;
+
   /// The largest formula the search keeps (see the library comment).
   late final int _sizeLimit;
 
@@ -274,13 +305,22 @@ class _ProofSearch {
   /// Settled formulas: their derivation is final.
   final _settled = <Expression, _Derivation>{};
 
-  /// Best derivation found so far for each formula of the next level.
-  var _next = <Expression, _Derivation>{};
+  /// The best derivation found so far of each formula not settled yet.
+  final _waiting = <Expression, _Derivation>{};
 
-  /// The sizes of all formulas in [_next] together, and the most that
-  /// [_pruneNext] leaves.
-  var _nextSize = 0;
-  static const _maxNextSize = 1000000;
+  /// The formulas in [_waiting], by [_score] and by step count alone. Places
+  /// of formulas settled or reached in fewer steps since are still in there.
+  final _queue = _ScoreQueue();
+  final _queueBySteps = _ScoreQueue();
+
+  /// One formula in this many is taken from [_queueBySteps].
+  static const _pickByStepsEvery = 5;
+  var _picks = 0;
+
+  /// The sizes of all formulas in [_waiting] together, and the most that
+  /// [_pruneWaiting] leaves.
+  var _waitingSize = 0;
+  static const _maxWaitingSize = 1000000;
 
   // Settled formulas indexed by shape, to find the partner lines a
   // two-line rule needs without trying every pair.
@@ -324,8 +364,7 @@ class _ProofSearch {
       }
     }
 
-    // Level 0: the premises.
-    const given = _Derivation(premiseName, [], 0, 0);
+    const given = _Derivation(premiseName, [], 0);
     for (final premise in premises) {
       if (!_settled.containsKey(premise)) _settled[premise] = given;
     }
@@ -336,23 +375,43 @@ class _ProofSearch {
       _settle(premise, given);
     }
 
-    // Then each level in turn. Every formula offered while settling level L
-    // is on level L + 1, so _next is complete before it is used.
-    while (_next.isNotEmpty) {
-      final level = _byCost(_next);
-      _next = {};
-      _nextSize = 0;
-      for (final MapEntry(key: formula, value: derivation) in level) {
-        if (_best != null) {
-          if (_settled.length >= _enough) return _best;
-          if (derivation.stepCount >= _bestCost) continue; // can't be shorter
-        }
-        if (_outOfTime || _atLimit) return _best;
-        if (_settled.containsKey(formula)) continue;
-        _settle(formula, derivation);
+    while (true) {
+      final next = _takeNext();
+      if (next == null) return _best;
+      final (formula, derivation) = next;
+      if (_best != null) {
+        if (_settled.length >= _enough) return _best;
+        if (derivation.stepCount >= _bestCost) continue; // can't be shorter
       }
+      if (_outOfTime || _atLimit) return _best;
+      _settle(formula, derivation);
     }
-    return _best;
+  }
+
+  /// Removes the formula to try next from those waiting; null if there are
+  /// none.
+  (Expression, _Derivation)? _takeNext() {
+    final queue = ++_picks % _pickByStepsEvery == 0 ? _queueBySteps : _queue;
+    while (queue.isNotEmpty) {
+      final next = queue.removeFirst();
+      final (formula, derivation) = next;
+      // Skips places that are out of date.
+      if (!identical(_waiting[formula], derivation)) continue;
+      _waiting.remove(formula);
+      _waitingSize -= formula.size;
+      return next;
+    }
+    return null;
+  }
+
+  /// See the library comment.
+  int _score(Expression formula, _Derivation derivation) =>
+      derivation.stepCount + (_pieces.contains(formula) ? 1 : formula.size);
+
+  void _addWaiting(Expression formula, _Derivation derivation) {
+    _waiting[formula] = derivation;
+    _queue.add(_score(formula, derivation), formula, derivation);
+    _queueBySteps.add(derivation.stepCount, formula, derivation);
   }
 
   void _settle(Expression formula, _Derivation derivation) {
@@ -388,49 +447,43 @@ class _ProofSearch {
   /// within the limits and beats what is known.
   void _offer(Expression formula, String rule, List<Expression> from) {
     if (_settled.containsKey(formula) || formula.size > _sizeLimit) return;
-    var level = 0, stepCount = 1;
+    var stepCount = 1;
     for (final line in from) {
-      final d = _settled[line]!;
-      if (d.level > level) level = d.level;
-      stepCount += d.stepCount;
+      stepCount += _settled[line]!.stepCount;
     }
-    final derivation = _Derivation(rule, from, level + 1, stepCount);
-    final known = _next[formula];
-    if (known == null || derivation.stepCount < known.stepCount) {
-      _next[formula] = derivation;
-      if (_routes.containsKey(formula)) _meet(formula, derivation);
-      if (known == null) _nextSize += formula.size;
-      if (_next.length > 2 * limit || _nextSize > 2 * _maxNextSize) {
-        _pruneNext();
-      }
+    final known = _waiting[formula];
+    if (known != null && known.stepCount <= stepCount) return;
+    final derivation = _Derivation(rule, from, stepCount);
+    _addWaiting(formula, derivation);
+    if (_routes.containsKey(formula)) _meet(formula, derivation);
+    if (known == null) _waitingSize += formula.size;
+    if (_waiting.length > 2 * limit || _waitingSize > 2 * _maxWaitingSize) {
+      _pruneWaiting();
     }
   }
 
-  /// Forgets the most expensive formulas of the next level, to save memory.
+  /// Forgets the waiting formulas with the highest scores, to save memory.
   ///
-  /// Those the limit would never let the search get to are no loss: later
-  /// offers can only push them further back, and a cheaper way to one offers
-  /// it again. Only very long formulas also reach [_maxNextSize].
-  void _pruneNext() {
-    final cheapest = _byCost(_next).take(limit - _settled.length + 1);
-    _next = {};
-    _nextSize = 0;
-    for (final MapEntry(key: formula, value: derivation) in cheapest) {
-      if (_nextSize > _maxNextSize) break;
-      _next[formula] = derivation;
-      _nextSize += formula.size;
+  /// It keeps as many as the limit still lets the search try, so it would
+  /// hardly ever have got to the rest. Only very long formulas also reach
+  /// [_maxWaitingSize].
+  void _pruneWaiting() {
+    final byScore = _waiting.entries.toList()
+      ..sort(
+        (a, b) => _score(a.key, a.value).compareTo(_score(b.key, b.value)),
+      );
+    _waiting.clear();
+    _queue.clear();
+    _queueBySteps.clear();
+    _waitingSize = 0;
+    for (final MapEntry(key: formula, value: derivation) in byScore.take(
+      limit - _settled.length + 1,
+    )) {
+      if (_waitingSize > _maxWaitingSize) break;
+      _addWaiting(formula, derivation);
+      _waitingSize += formula.size;
     }
   }
-
-  /// [level] in the order to try it: fewest lines and shortest formulas first.
-  static List<MapEntry<Expression, _Derivation>> _byCost(
-    Map<Expression, _Derivation> level,
-  ) => level.entries.toList()
-    ..sort(
-      (a, b) => (a.value.stepCount + a.key.size).compareTo(
-        b.value.stepCount + b.key.size,
-      ),
-    );
 
   void _index(Expression f) {
     void add<K>(Map<K, List<Expression>> map, K key) =>
@@ -517,7 +570,7 @@ class _ProofSearch {
 
     void visit(Expression formula) {
       if (numbers.containsKey(formula)) return;
-      final derivation = _settled[formula] ?? _next[formula]!;
+      final derivation = _settled[formula] ?? _waiting[formula]!;
       derivation.from.forEach(visit);
       steps.add(
         ProofStep(formula, derivation.rule, [

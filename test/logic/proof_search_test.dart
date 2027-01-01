@@ -103,6 +103,20 @@ void main() {
     expect(findProof([], e('p || ~p')), isNull);
   });
 
+  test('short formulas do not crowd out a long premise', () {
+    // Scoring by size alone fails here: the pieces of the long premise wait
+    // behind thousands of short formulas.
+    final long = [
+      for (var i = 0; i < 17; i++) '(${'pqrst'[i % 5]} -> ${'qrstp'[i % 5]})',
+    ].join(' & ');
+    prove([long], 't -> q');
+  });
+
+  test('a short formula is tried early even if it took more steps', () {
+    // Going strictly by step count, or level by level, fails here.
+    prove(['~~p', 'q -> p'], '(r & p) || ~r');
+  });
+
   test('says why it gave up', () {
     final premises = [e('p xor q'), e('q xor r')];
     NoProofReason? reason(List<Expression> premises, {Duration? maxTime}) =>
