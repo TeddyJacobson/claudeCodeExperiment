@@ -5,6 +5,7 @@ import '../models/saved_item.dart';
 import '../models/saved_library.dart';
 import '../utils/last_edited.dart';
 import '../utils/shorten_name.dart';
+import '../utils/text_room.dart';
 import '../widgets/scrollbar_view.dart';
 
 /// A tab listing every item in library [L] under a "Create new" button,
@@ -114,10 +115,7 @@ class _SavedItemTile extends StatelessWidget {
     );
     // On a narrow phone or with a large font size, the date goes under the
     // name instead of squeezing it.
-    final narrow =
-        MediaQuery.widthOf(context) /
-            MediaQuery.textScalerOf(context).scale(1) <
-        300;
+    final narrow = textRoom(context) < 300;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Dismissible(

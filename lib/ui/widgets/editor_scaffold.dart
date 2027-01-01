@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../utils/text_room.dart';
+
 /// The frame every saved-item editor shares: a back arrow, the item's name
 /// (edited in place), and a Save button along the top, with [body] below.
 ///
@@ -119,12 +121,7 @@ class _EditorScaffoldState extends State<EditorScaffold> {
           centerTitle: true,
           // The usual gaps around the name would cut off even "Untitled" on
           // a narrow phone or with a large font size.
-          titleSpacing:
-              MediaQuery.widthOf(context) /
-                      MediaQuery.textScalerOf(context).scale(1) <
-                  360
-              ? 0
-              : null,
+          titleSpacing: textRoom(context) < 360 ? 0 : null,
           title: TextField(
             controller: _nameController,
             textAlign: TextAlign.center,
