@@ -42,12 +42,12 @@ import 'expression.dart';
 import 'proof.dart';
 import 'rules.dart';
 
-/// How many different formulas [searchForProof] reaches before giving up, unless
+/// How many different formulas [searchForProof] tries before giving up, unless
 /// told otherwise.
 const defaultSearchLimit = 5000;
 
-/// [searchForProof] also gives up after this long, whatever its limit: a few very
-/// long arguments would otherwise take many minutes.
+/// [searchForProof] also gives up after this long, whatever its limit: a few
+/// very long arguments would otherwise take many minutes.
 const maxSearchTime = Duration(minutes: 1);
 
 /// Why a search ended without a proof.
@@ -58,7 +58,7 @@ enum NoProofReason {
   /// It ran for as long as it may.
   time,
 
-  /// It reached as many formulas as it may; a higher limit could help.
+  /// It tried as many formulas as it may; a higher limit could help.
   limit,
 
   /// It tried every formula it can build from these premises.
@@ -286,20 +286,20 @@ class _ProofSearch {
     }
   }
 
-  /// The shortest proof found so far, its cost, and how many formulas to
-  /// settle before accepting it. The first way the two halves meet is often
+  /// The shortest proof found so far, its step count, and how many formulas
+  /// to settle before accepting it. The first way the two halves meet is often
   /// not the shortest, so the search goes on until it is four times as large.
   Proof? _best;
-  var _bestCost = 0;
+  var _bestStepCount = 0;
   var _enough = 0;
 
   /// Forward and backward search have met at [formula].
   void _meet(Expression formula, _Derivation derivation) {
-    final cost = derivation.stepCount + _routes[formula]!.length;
-    if (_best != null && cost >= _bestCost) return;
+    final stepCount = derivation.stepCount + _routes[formula]!.length;
+    if (_best != null && stepCount >= _bestStepCount) return;
     if (_best == null) _enough = 4 * _settled.length;
     _best = _extractProof(formula);
-    _bestCost = cost;
+    _bestStepCount = stepCount;
   }
 
   /// Settled formulas: their derivation is final.
@@ -381,7 +381,8 @@ class _ProofSearch {
       final (formula, derivation) = next;
       if (_best != null) {
         if (_settled.length >= _enough) return _best;
-        if (derivation.stepCount >= _bestCost) continue; // can't be shorter
+        // Can't be part of a shorter proof.
+        if (derivation.stepCount >= _bestStepCount) continue;
       }
       if (_outOfTime || _atLimit) return _best;
       _settle(formula, derivation);
@@ -408,7 +409,9 @@ class _ProofSearch {
   int _score(Expression formula, _Derivation derivation) =>
       derivation.stepCount + (_pieces.contains(formula) ? 1 : formula.size);
 
+  /// Adds [formula] to those waiting, or gives it a better [derivation].
   void _addWaiting(Expression formula, _Derivation derivation) {
+    if (!_waiting.containsKey(formula)) _waitingSize += formula.size;
     _waiting[formula] = derivation;
     _queue.add(_score(formula, derivation), formula, derivation);
     _queueBySteps.add(derivation.stepCount, formula, derivation);
@@ -456,7 +459,6 @@ class _ProofSearch {
     final derivation = _Derivation(rule, from, stepCount);
     _addWaiting(formula, derivation);
     if (_routes.containsKey(formula)) _meet(formula, derivation);
-    if (known == null) _waitingSize += formula.size;
     if (_waiting.length > 2 * limit || _waitingSize > 2 * _maxWaitingSize) {
       _pruneWaiting();
     }
@@ -481,7 +483,6 @@ class _ProofSearch {
     )) {
       if (_waitingSize > _maxWaitingSize) break;
       _addWaiting(formula, derivation);
-      _waitingSize += formula.size;
     }
   }
 
