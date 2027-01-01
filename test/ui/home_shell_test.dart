@@ -107,11 +107,11 @@ void main() {
     expect(find.text('T'), findsNothing);
     expect(find.text('F'), findsNothing);
     expect(find.text('1'), findsWidgets);
-    // Constants in headers and summary chips follow the setting too.
+    // Constants in headers and result labels follow the setting too.
     await tester.enterText(propositionFields, 'p & T -> false');
     await tester.pumpAndSettle();
     expect(find.text('p ∧ 1 → 0'), findsOneWidget); // result header
-    expect(find.text('p ∧ 1 → 0:  Contingency'), findsOneWidget); // chip
+    expect(find.text('p ∧ 1 → 0:  Contingency'), findsOneWidget);
     await tester.enterText(propositionFields, 'p -> q');
     await tester.pumpAndSettle();
 

@@ -10,8 +10,8 @@ import '../widgets/delete_all_tile.dart';
 import '../widgets/scrollbar_view.dart';
 import '../widgets/search_limit_tile.dart';
 
-/// App-wide choices: theme (light, dark, or the phone's default) and how
-/// truth values are shown (T/F or 1/0), the search limit, the opt-in Gen AI
+/// App-wide choices: theme (light, dark, or the phone's default), how truth
+/// values are shown (T/F or 1/0), the search limit, the opt-in Gen AI
 /// features, and deleting all saved items.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});

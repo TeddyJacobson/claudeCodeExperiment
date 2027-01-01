@@ -6,8 +6,8 @@ import 'package:flutter/material.dart';
 /// bar showing makes it obvious there is more content. It only appears
 /// when the content is actually larger than the viewport.
 ///
-/// Used for the editor page (vertical), wide tables inside it
-/// (horizontal), Settings and, via [ScrollbarView.builder], the saved lists.
+/// Used for whole pages (vertical), wide truth tables (horizontal), and, via
+/// [ScrollbarView.builder], the saved lists.
 ///
 /// The widget owns its own [ScrollController]. A [Scrollbar] without one
 /// falls back to the PrimaryScrollController, which throws "The Scrollbar's

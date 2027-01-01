@@ -5,7 +5,8 @@ import 'package:flutter/material.dart';
 /// A table with every cell ruled off and a shaded, bold header row, so on a
 /// narrow phone it is always clear which entry belongs to which row.
 ///
-/// Used for the syntax help, the rules list, and proofs.
+/// Used for the syntax help, the rules list, proofs, and the comparison of the
+/// solver and Claude.
 class RuledTable extends StatelessWidget {
   const RuledTable({
     super.key,

@@ -186,7 +186,7 @@ class _TruthTableScreenState extends State<TruthTableScreen> {
     );
   }
 
-  /// Summary chips plus the table itself, or a table-wide error if any.
+  /// The result labels plus the table itself, or a table-wide error if any.
   /// [useBinary] shows truth values as 1/0 (the app setting).
   Widget _buildResult(bool useBinary) {
     final table = _table;

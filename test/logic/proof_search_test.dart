@@ -104,8 +104,8 @@ void main() {
   });
 
   test('short formulas do not crowd out a long premise', () {
-    // Scoring by size alone fails here: the pieces of the long premise wait
-    // behind thousands of short formulas.
+    // Scoring every formula by its steps plus its full size fails here: the
+    // pieces of the long premise wait behind thousands of short formulas.
     final long = [
       for (var i = 0; i < 17; i++) '(${'pqrst'[i % 5]} -> ${'qrstp'[i % 5]})',
     ].join(' & ');

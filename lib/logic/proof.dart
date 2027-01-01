@@ -49,7 +49,8 @@ class Proof {
 
   final List<ProofStep> steps;
 
-  /// Written by Claude, so its steps may be wrong, unlike those of the app's own search.
+  /// Written by Claude, so its steps may be wrong, unlike those of the app's
+  /// own search.
   final bool byClaude;
 
   /// The stored form of the steps.

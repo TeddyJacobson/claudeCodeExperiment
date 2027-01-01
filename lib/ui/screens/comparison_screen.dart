@@ -10,8 +10,9 @@ import '../widgets/ruled_table.dart';
 import '../widgets/run_button.dart';
 import '../widgets/scrollbar_view.dart';
 
-/// Has the app's solver and Claude prove the same arguments, one at a time, and shows
-/// how long each took, whether its proof was correct, and how long it was.
+/// Has the app's solver and Claude prove the same arguments, one at a time, and
+/// shows how long each took, whether its proof was correct, and how long it
+/// was.
 ///
 /// Starts only on a tap, since it costs the user API credit.
 class ComparisonScreen extends StatefulWidget {

@@ -97,7 +97,7 @@ class AppSettings extends ChangeNotifier {
   }
 
   /// Show truth values as 1/0 instead of T/F (table values and headers,
-  /// summary chips, and the True/False symbol buttons).
+  /// result labels, and the True/False symbol buttons).
   bool get useBinary => _useBinary;
   set useBinary(bool value) {
     if (value == _useBinary) return;

@@ -50,7 +50,7 @@ logic problems. The web build still works but is secondary.
   its limits are.
 - **Settings** – theme (Light, Dark, or System to follow the phone) and
   whether truth values show as T/F or 1/0. The 1/0 choice applies to the
-  table values, column headers, summary chips, and the True/False symbol
+  table values, column headers, result labels, and the True/False symbol
   buttons. **Proof Search Limit** sets how many formulas the proof search
   tries before it gives up. All settings are saved on the device and
   restored at launch. Settings also has **Delete all truth tables** and
@@ -166,7 +166,8 @@ lib/
     theme/                  Colours and fonts
     utils/                  Small helpers (background search, text insertion,
                             T/F highlighting, number and "last edited"
-                            formatting, and shortening long names)
+                            formatting, shortening long names, and room for
+                            text)
 assets/                     Bundled fonts (with licences) and the app icon
 tool/                       One-off scripts (font metric patch)
 test/                       Tests of the logic, the Claude calls (with a

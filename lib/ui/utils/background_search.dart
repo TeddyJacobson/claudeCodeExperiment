@@ -3,8 +3,8 @@ import 'package:flutter/foundation.dart';
 import '../../logic/expression.dart';
 import '../../logic/proof_search.dart';
 
-/// Runs [searchForProof] without freezing the app, which a high limit otherwise
-/// would for several seconds. Tests swap in a direct call.
+/// Runs [searchForProof] without freezing the app, which a high limit
+/// otherwise would for several seconds. Tests swap in a direct call.
 Future<SearchResult> Function(
   List<Expression> premises,
   Expression conclusion,
