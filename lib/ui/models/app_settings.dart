@@ -127,7 +127,7 @@ class AppSettings extends ChangeNotifier {
 
   bool get showExplanations => _aiEnabled && _explainProofs;
 
-  /// Have Claude write proofs instead of the hMax search. Like
+  /// Have Claude write proofs instead of the app's own search. Like
   /// [explainProofs], only takes effect with AI on: see [proveWithClaude].
   bool get claudeProofs => _claudeProofs;
   set claudeProofs(bool value) {
@@ -139,7 +139,7 @@ class AppSettings extends ChangeNotifier {
 
   bool get proveWithClaude => _aiEnabled && _claudeProofs;
 
-  /// How many formulas the hMax search tries before giving up: one of
+  /// How many formulas the proof search tries before giving up: one of
   /// [searchLimitOptions].
   int get searchLimit => _searchLimit;
   set searchLimit(int value) {

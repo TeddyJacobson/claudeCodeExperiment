@@ -5,7 +5,7 @@ import '../logic/proof.dart';
 import '../logic/rules.dart';
 import 'claude_client.dart';
 
-/// The rules exactly as the hMax search has them, one per line.
+/// The rules exactly as the app's own search has them, one per line.
 final _rules = [
   'Rules of inference, which apply only to whole lines:',
   for (final rule in inferenceRules) '- ${rule.name}: ${rule.form}',

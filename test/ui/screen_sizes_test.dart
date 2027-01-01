@@ -204,8 +204,8 @@ Future<void> _visitEveryPage(WidgetTester tester) async {
   await tap(find.text('Proof Search Limit'));
   check('search limit');
   await tapAndSettle(tester, find.text('Done'));
-  await tap(find.text('Compare hMax and Claude'));
-  // Claude never answers properly here, so this shows hMax's results and an
+  await tap(find.text('Compare the solver and Claude'));
+  // Claude never answers properly here, so this shows the solver's results and an
   // error message.
   fakeClaude((_) async => json({'error': <String, String>{}}, 529));
   await tapAndSettle(tester, find.text('Start comparison'));

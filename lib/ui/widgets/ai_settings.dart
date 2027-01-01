@@ -49,7 +49,7 @@ class AiSettings extends StatelessWidget {
           ChoiceSetting<bool>(
             icon: Icons.route_outlined,
             title: 'Find proofs with',
-            options: const [(false, Text('hMax')), (true, Text('Claude'))],
+            options: const [(false, Text('Solver')), (true, Text('Claude'))],
             selected: settings.claudeProofs && hasApiKey,
             onChanged: hasApiKey
                 ? (claude) => settings.claudeProofs = claude
@@ -58,7 +58,7 @@ class AiSettings extends StatelessWidget {
           ListTile(
             enabled: hasApiKey,
             leading: const Icon(Icons.speed_outlined),
-            title: const Text('Compare hMax and Claude'),
+            title: const Text('Compare the solver and Claude'),
             subtitle: about('Test their speed and accuracy'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.push(

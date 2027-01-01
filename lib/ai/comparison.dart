@@ -31,9 +31,9 @@ final comparisonArguments = [
 /// premises included and right or wrong; null if it gave none.
 typedef Attempt = ({Duration time, bool correct, int? steps});
 
-/// Times the hMax search on [argument], with its default limit so that
+/// Times the app's own search on [argument], with its default limit so that
 /// results can be compared between runs.
-Attempt attemptWithHMax(ComparisonArgument argument) {
+Attempt attemptWithSolver(ComparisonArgument argument) {
   final watch = Stopwatch()..start();
   final proof = findProof(argument.premises, argument.conclusion);
   return _score(argument, watch.elapsed, proof);

@@ -80,7 +80,7 @@ void main() {
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
 
-    // Switching back to hMax keeps it, until a new proof is generated.
+    // Switching back to the solver keeps it, until a new proof is generated.
     settings.claudeProofs = false;
     await tap(tester, 'Argument a');
     expect(find.text(_note), findsOneWidget);
@@ -157,7 +157,7 @@ void main() {
         _argument('b', proof: found),
       ]);
       await tap(tester, 'Settings');
-      await tap(tester, 'hMax');
+      await tap(tester, 'Solver');
       expect(settings.proveWithClaude, isFalse);
       expect(library.provedByClaude, hasLength(1));
 

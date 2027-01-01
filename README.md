@@ -29,8 +29,8 @@ logic problems. The web build still works but is secondary.
   argument gets a counterexample (truth values that make every premise
   true and the conclusion false), and a valid one gets a step-by-step proof
   table (step, statement, and justification) using the standard rules of
-  inference and replacement, found by an hMax-guided planning search from
-  the premises that meets a short backward search from the conclusion.
+  inference and replacement, found by a level-by-level search from the
+  premises that meets a short backward search from the conclusion.
   The **Rules** button (book icon) lists every rule the solver can use.
 
   Proofs are direct: each line follows from earlier ones, with no
@@ -63,13 +63,13 @@ logic problems. The web build still works but is secondary.
     proof. Claude then explains the steps in plain language. It is only
     asked when you tap the button, and each answer uses a little of your
     API credit.
-  - **Find proofs with** hMax or Claude – hMax is the built-in search.
+  - **Find proofs with** Solver or Claude – Solver is the built-in search.
     With Claude, **Generate proof** has Claude write the proof instead,
     using the same rules and shown in the same table, marked as deduced
     by Claude because its steps may be wrong. Validity is always checked
     with a truth table. Turning Gen AI features off removes saved proofs
     that Claude wrote (after a warning).
-  - **Compare hMax and Claude** – has both prove the same five arguments
+  - **Compare the solver and Claude** – has both prove the same five arguments
     and shows how long each took, whether every step of its proof was
     correct, and how many steps it has. Claude's times include the trip
     over the internet.
@@ -114,16 +114,17 @@ lib/
     validity.dart           Valid / invalid (with counterexample) check
     rules.dart              Rules of inference and replacement
     proof.dart              A proof, and the checker that judges one
-    proof_search.dart       Finds proofs (hMax, plus a short backward search)
+    proof_search.dart       Finds proofs (forward by level, plus a short
+                            backward search)
   ai/
     claude_client.dart      Asks the Claude API a question
     proof_explainer.dart    What Claude is told when explaining a proof
     proof_writer.dart       What Claude is told when writing a proof
-    comparison.dart         Times and scores hMax and Claude
+    comparison.dart         Times and scores the solver and Claude
   ui/
     screens/                Full pages (home shell with nav bar, the
                             shared saved list, truth table and argument
-                            editors, settings, and hMax vs Claude)
+                            editors, settings, and solver vs Claude)
     widgets/                Reusable pieces (editor frame, proposition
                             field and field list, symbol bar, truth table
                             and ruled tables, proof result, scroll view,

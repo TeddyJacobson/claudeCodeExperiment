@@ -31,7 +31,7 @@ import '../widgets/verdict_card.dart';
 /// The name, Save button, and unsaved-changes check come from
 /// [EditorScaffold]. "Generate proof" first checks validity with a truth
 /// table: an invalid argument gets a counterexample, a valid one a
-/// step-by-step proof, found by the hMax search (`logic/proof_search.dart`)
+/// step-by-step proof, found by the app's own search (`logic/proof_search.dart`)
 /// or written by Claude (`ai/proof_writer.dart`), as chosen in Settings.
 class ArgumentScreen extends StatefulWidget {
   /// Opens [argument] for editing, or a blank new one if it is null.

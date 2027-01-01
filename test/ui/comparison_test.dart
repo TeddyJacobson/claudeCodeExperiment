@@ -14,7 +14,7 @@ import 'package:http/http.dart' as http;
 import '../ai/helpers.dart';
 import 'helpers.dart';
 
-/// Claude's reply giving hMax's own (correct) proof of the argument asked
+/// Claude's reply giving the solver's own (correct) proof of the argument asked
 /// about in [request].
 http.Response _correctReply(http.Request request) {
   final prompt = (jsonDecode(request.body) as Map)['messages'][0]['content'];
@@ -61,8 +61,8 @@ void main() {
     await tester.pumpWidget(DiscreteMathApp(settings: settings, apiKey: store));
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Compare hMax and Claude'));
-    await tester.tap(find.text('Compare hMax and Claude'));
+    await tester.ensureVisible(find.text('Compare the solver and Claude'));
+    await tester.tap(find.text('Compare the solver and Claude'));
     await tester.pumpAndSettle();
   }
 
@@ -84,7 +84,7 @@ void main() {
     await tester.tap(find.text('Start comparison'));
     await tester.pumpAndSettle();
     expect(asked, 5);
-    expect(find.text('5 of 5'), findsOneWidget); // hMax
+    expect(find.text('5 of 5'), findsOneWidget); // the solver
     expect(find.text('3 of 5'), findsOneWidget); // Claude
     // The stats come after the table of arguments.
     expect(
@@ -96,7 +96,7 @@ void main() {
       ),
     );
     // Claude's wrong proof (3 premises and 1 step) has a length; its
-    // unusable answer has none. Its other proofs are copies of hMax's.
+    // unusable answer has none. Its other proofs are copies of the solver's.
     expect(find.text('4 steps'), findsOneWidget);
     expect(find.text('–'), findsOneWidget);
     for (final argument in comparisonArguments.skip(2)) {

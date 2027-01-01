@@ -4,7 +4,7 @@ import '../../logic/proof_search.dart';
 import '../models/app_settings.dart';
 import '../utils/format_count.dart';
 
-/// The Settings row for how far the hMax search looks; tapping it opens a
+/// The Settings row for how far the proof search looks; tapping it opens a
 /// dialog to change that.
 class SearchLimitTile extends StatelessWidget {
   const SearchLimitTile({super.key});
@@ -49,9 +49,9 @@ class _SearchLimitDialog extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             const Text(
-              'By default, the Direct Proof Solver uses a planning search '
-              'guided by hMax, with a brief backward search from the '
-              'conclusion to start. This setting changes how many formulas '
+              'By default, the Direct Proof Solver works outward from the '
+              'premises one step at a time, after a brief backward search '
+              'from the conclusion. This setting changes how many formulas '
               'it tries before giving up. A higher limit can prove harder '
               'arguments, but may take longer.',
             ),

@@ -1,23 +1,24 @@
 /// Finds a step-by-step proof that a conclusion follows from premises,
 /// using the laws in `rules.dart`.
 ///
-/// This is planning with the hMax heuristic. Each formula is a fact, each
-/// rule applied to particular lines is an action, the premises are the
-/// start state, and the conclusion is the goal. A formula's hMax cost is the
-/// fewest rule applications stacked on top of each other needed to reach
-/// it (1 + the largest cost of the lines it uses; premises cost 0).
+/// It works outward from the premises, level by level, like a breadth-first
+/// search. Premises are on level 0, and any other formula is one level above
+/// the highest line it uses, so its level is the longest chain of steps
+/// behind it. Each formula remembers the rule and lines that reached it, which
+/// is all a proof needs.
 ///
-/// Proofs never lose a line, so planning has no "delete effects" here.
-/// That means the hMax computation itself (a generalised Dijkstra that
-/// settles formulas in order of cost) also finds a real proof: each
-/// formula remembers the rule and lines that first reached it at its
-/// cheapest cost. Formulas of equal cost are tried in order of hAdd
-/// (roughly, how many lines the formula's proof needs) plus their size: few
-/// lines keep proofs short, and short formulas lead to fewer dead ends.
+/// Within a level, formulas are tried in order of their step count (roughly,
+/// how many steps it took to reach them) plus their size: few steps keep
+/// proofs short, and short formulas lead to fewer dead ends. Nothing here
+/// estimates how close a formula is to the conclusion.
+///
+/// (In planning terms, the level is a formula's hMax cost, and the step count
+/// is close to its hAdd cost. They only order the search, though; they aren't
+/// used as heuristics.)
 ///
 /// A short search backward from the conclusion comes first. It finds formulas
 /// that lead to the conclusion in a few steps, mostly by replacements (which
-/// work both ways). The hMax search can then finish at any of them, which
+/// work both ways). The forward search can then finish at any of them, which
 /// takes far fewer levels than reaching the conclusion itself.
 ///
 /// Without limits there would be endless new formulas (p, p ∨ q,
@@ -86,16 +87,17 @@ Proof? findProof(
   int limit = defaultSearchLimit,
 }) => searchForProof(premises, conclusion, limit: limit).proof;
 
-/// How a formula was first reached at its cheapest cost.
+/// How a formula was reached: on its lowest level, in the fewest steps.
 class _Derivation {
-  const _Derivation(this.rule, this.from, this.hMax, this.hAdd);
+  const _Derivation(this.rule, this.from, this.level, this.stepCount);
 
   final String rule;
   final List<Expression> from;
 
-  /// See the library comment.
-  final int hMax;
-  final int hAdd;
+  /// See the library comment. The step count counts a step again each time
+  /// its line is used.
+  final int level;
+  final int stepCount;
 }
 
 /// The next step on the way from a formula to the conclusion.
@@ -262,17 +264,17 @@ class _ProofSearch {
 
   /// Forward and backward search have met at [formula].
   void _meet(Expression formula, _Derivation derivation) {
-    final cost = derivation.hAdd + _routes[formula]!.length;
+    final cost = derivation.stepCount + _routes[formula]!.length;
     if (_best != null && cost >= _bestCost) return;
     if (_best == null) _enough = 4 * _settled.length;
     _best = _extractProof(formula);
     _bestCost = cost;
   }
 
-  /// Settled formulas: their cheapest derivation is final.
+  /// Settled formulas: their derivation is final.
   final _settled = <Expression, _Derivation>{};
 
-  /// Best derivation found so far for each formula of the next cost level.
+  /// Best derivation found so far for each formula of the next level.
   var _next = <Expression, _Derivation>{};
 
   /// The sizes of all formulas in [_next] together, and the most that
@@ -322,7 +324,7 @@ class _ProofSearch {
       }
     }
 
-    // Cost 0: the premises.
+    // Level 0: the premises.
     const given = _Derivation(premiseName, [], 0, 0);
     for (final premise in premises) {
       if (!_settled.containsKey(premise)) _settled[premise] = given;
@@ -334,8 +336,8 @@ class _ProofSearch {
       _settle(premise, given);
     }
 
-    // Then each cost level in turn. Every formula offered while settling
-    // level L costs exactly L + 1, so _next is complete before it is used.
+    // Then each level in turn. Every formula offered while settling level L
+    // is on level L + 1, so _next is complete before it is used.
     while (_next.isNotEmpty) {
       final level = _byCost(_next);
       _next = {};
@@ -343,7 +345,7 @@ class _ProofSearch {
       for (final MapEntry(key: formula, value: derivation) in level) {
         if (_best != null) {
           if (_settled.length >= _enough) return _best;
-          if (derivation.hAdd >= _bestCost) continue; // can't be shorter
+          if (derivation.stepCount >= _bestCost) continue; // can't be shorter
         }
         if (_outOfTime || _atLimit) return _best;
         if (_settled.containsKey(formula)) continue;
@@ -386,15 +388,15 @@ class _ProofSearch {
   /// within the limits and beats what is known.
   void _offer(Expression formula, String rule, List<Expression> from) {
     if (_settled.containsKey(formula) || formula.size > _sizeLimit) return;
-    var hMax = 0, hAdd = 1;
+    var level = 0, stepCount = 1;
     for (final line in from) {
       final d = _settled[line]!;
-      if (d.hMax > hMax) hMax = d.hMax;
-      hAdd += d.hAdd;
+      if (d.level > level) level = d.level;
+      stepCount += d.stepCount;
     }
-    final derivation = _Derivation(rule, from, hMax + 1, hAdd);
+    final derivation = _Derivation(rule, from, level + 1, stepCount);
     final known = _next[formula];
-    if (known == null || derivation.hAdd < known.hAdd) {
+    if (known == null || derivation.stepCount < known.stepCount) {
       _next[formula] = derivation;
       if (_routes.containsKey(formula)) _meet(formula, derivation);
       if (known == null) _nextSize += formula.size;
@@ -425,8 +427,9 @@ class _ProofSearch {
     Map<Expression, _Derivation> level,
   ) => level.entries.toList()
     ..sort(
-      (a, b) =>
-          (a.value.hAdd + a.key.size).compareTo(b.value.hAdd + b.key.size),
+      (a, b) => (a.value.stepCount + a.key.size).compareTo(
+        b.value.stepCount + b.key.size,
+      ),
     );
 
   void _index(Expression f) {

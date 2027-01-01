@@ -10,7 +10,7 @@ import '../widgets/ruled_table.dart';
 import '../widgets/run_button.dart';
 import '../widgets/scrollbar_view.dart';
 
-/// Has hMax and Claude prove the same arguments, one at a time, and shows
+/// Has the app's solver and Claude prove the same arguments, one at a time, and shows
 /// how long each took, whether its proof was correct, and how long it was.
 ///
 /// Starts only on a tap, since it costs the user API credit.
@@ -22,7 +22,7 @@ class ComparisonScreen extends StatefulWidget {
 }
 
 class _ComparisonScreenState extends State<ComparisonScreen> {
-  final List<Attempt> _hMax = [];
+  final List<Attempt> _solver = [];
   final List<Attempt> _claude = [];
 
   /// The connection in use while running; null when not.
@@ -44,15 +44,15 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
     setState(() {
       _asking = claude;
       _error = null;
-      _hMax.clear();
+      _solver.clear();
       _claude.clear();
     });
     String? error;
     try {
       // One at a time, so neither method slows the other down.
       for (final argument in comparisonArguments) {
-        final hMax = attemptWithHMax(argument);
-        setState(() => _hMax.add(hMax));
+        final solver = attemptWithSolver(argument);
+        setState(() => _solver.add(solver));
         final attempt = await attemptWithClaude(claude, argument);
         if (!mounted) return;
         setState(() => _claude.add(attempt));
@@ -75,7 +75,7 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
     final count = comparisonArguments.length;
     final done = _claude.length == count;
     return Scaffold(
-      appBar: AppBar(title: const Text('hMax vs Claude')),
+      appBar: AppBar(title: const Text('Solver vs Claude')),
       // Keeps the end of the page clear of the phone's navigation bar.
       body: SafeArea(
         child: ScrollbarView(
@@ -97,7 +97,7 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
               RunButton(
                 label: _asking != null
                     ? 'Asking Claude (${_claude.length + 1} of $count)...'
-                    : _hMax.isEmpty
+                    : _solver.isEmpty
                     ? 'Start comparison'
                     : 'Run again',
                 busy: _asking != null,
@@ -111,16 +111,16 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
                     style: TextStyle(color: theme.colorScheme.error),
                   ),
                 ),
-              if (_hMax.isNotEmpty) ...[
+              if (_solver.isNotEmpty) ...[
                 const SizedBox(height: 16),
                 RuledTable(
-                  headers: const ['Argument', 'hMax', 'Claude'],
+                  headers: const ['Argument', 'Solver', 'Claude'],
                   columnWidths: const {0: FlexColumnWidth(1.6)},
                   rows: [
-                    for (final (i, hMax) in _hMax.indexed)
+                    for (final (i, solver) in _solver.indexed)
                       [
                         Text('${i + 1}. ${comparisonArguments[i]}'),
-                        _AttemptCell(hMax),
+                        _AttemptCell(solver),
                         if (i < _claude.length)
                           _AttemptCell(_claude[i])
                         else
@@ -143,16 +143,16 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
         attempts.fold(Duration.zero, (sum, attempt) => sum + attempt.time);
     List<Widget> row(String name, String Function(List<Attempt>) stat) => [
       Text(name),
-      Text(stat(_hMax)),
+      Text(stat(_solver)),
       Text(stat(_claude)),
     ];
 
-    final hMax = total(_hMax).inMicroseconds;
+    final solver = total(_solver).inMicroseconds;
     final claude = total(_claude).inMicroseconds;
     // Which was faster is measured, not assumed.
-    final (faster, ratio) = hMax <= claude
-        ? ('hMax', claude / (hMax == 0 ? 1 : hMax))
-        : ('Claude', hMax / (claude == 0 ? 1 : claude));
+    final (faster, ratio) = solver <= claude
+        ? ('Solver', claude / (solver == 0 ? 1 : solver))
+        : ('Claude', solver / (claude == 0 ? 1 : claude));
     return [
       Text(
         '$faster was about ${formatRatio(ratio)} times faster',
@@ -160,7 +160,7 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
       ),
       const SizedBox(height: 8),
       RuledTable(
-        headers: const ['Overall', 'hMax', 'Claude'],
+        headers: const ['Overall', 'Solver', 'Claude'],
         columnWidths: const {0: FlexColumnWidth(1.6)},
         rows: [
           row('Correct proofs', (attempts) {
