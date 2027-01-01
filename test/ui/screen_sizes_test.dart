@@ -205,10 +205,11 @@ Future<void> _visitEveryPage(WidgetTester tester) async {
   check('search limit');
   await tapAndSettle(tester, find.text('Done'));
   await tap(find.text('Compare the solver and Claude'));
-  // Claude never answers properly here, so this shows the solver's results and an
-  // error message.
+  // Claude never answers properly here, so this shows the solver's results and
+  // an error message.
   fakeClaude((_) async => json({'error': <String, String>{}}, 529));
-  await tapAndSettle(tester, find.text('Start comparison'));
+  await tap(find.text('Start comparison'));
+  expect(find.textContaining('Stopped early'), findsOneWidget);
   check('comparison');
   await tapAndSettle(tester, find.byType(BackButton));
   await tap(find.text('Delete all truth tables'));
