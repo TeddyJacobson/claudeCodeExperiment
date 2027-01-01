@@ -410,6 +410,12 @@ const replacementRules = [
   ),
 ];
 
+/// The forms of every rule in [replacementRules], by name. Some rules are
+/// stored as two one-way halves; this has each name once.
+final Map<String, List<String>> replacementForms = {
+  for (final rule in replacementRules) rule.name: rule.forms,
+};
+
 /// ¬¬p ≡ p
 Iterable<Expression> _doubleNegationRemove(Expression e) sync* {
   if (e case Not(operand: Not(:final operand))) yield operand;

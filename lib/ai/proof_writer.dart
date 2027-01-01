@@ -12,10 +12,7 @@ final _rules = [
   '',
   'Rules of replacement, which swap any one part of a single line for an '
       'equivalent, in either direction:',
-  // Some rules are stored as two one-way halves; list each name once.
-  for (final MapEntry(key: name, value: forms) in {
-    for (final rule in replacementRules) rule.name: rule.forms,
-  }.entries)
+  for (final MapEntry(key: name, value: forms) in replacementForms.entries)
     '- $name: ${forms.join('; ')}',
 ].join('\n');
 
@@ -54,10 +51,8 @@ final _schema = <String, Object>{
           'rule': {
             'type': 'string',
             'enum': [
-              ...{
-                for (final rule in inferenceRules) rule.name,
-                for (final rule in replacementRules) rule.name,
-              },
+              for (final rule in inferenceRules) rule.name,
+              ...replacementForms.keys,
             ],
           },
           'from': {

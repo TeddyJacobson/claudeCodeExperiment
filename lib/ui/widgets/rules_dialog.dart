@@ -9,10 +9,6 @@ import 'ruled_table.dart';
 /// Read straight from `logic/rules.dart`, so the list always matches what
 /// the solver actually does. [useBinary] shows T/F as 1/0.
 Future<void> showRules(BuildContext context, {bool useBinary = false}) {
-  // Some rules are stored as two one-way halves; list each name once.
-  final replacements = <String, List<String>>{
-    for (final rule in replacementRules) rule.name: rule.forms,
-  };
   return showDialog<void>(
     context: context,
     builder: (context) {
@@ -80,7 +76,7 @@ Future<void> showRules(BuildContext context, {bool useBinary = false}) {
                     'a line.',
                 [
                   for (final MapEntry(key: name, value: forms)
-                      in replacements.entries)
+                      in replacementForms.entries)
                     [
                       Text(name),
                       Column(
