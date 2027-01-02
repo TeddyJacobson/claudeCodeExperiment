@@ -52,9 +52,9 @@ class _SearchLimitDialog extends StatelessWidget {
               'By default, the Direct Proof Solver uses a variation on '
               "Dijkstra's algorithm. Starting from the premises, it tries the "
               'formula with the lowest score next: the steps taken to reach '
-              'it plus its size. That is the core of the algorithm, but there '
-              'is more to it: other design choices help it prove more '
-              'arguments.\n\n'
+              'it plus its size. (From there, additional nuances in the '
+              'implementation speed up the search and enable more arguments '
+              'to be proven.)\n\n'
               'This setting changes how many formulas it tries before giving '
               'up. A higher limit can prove harder arguments, but may take '
               'longer.',
