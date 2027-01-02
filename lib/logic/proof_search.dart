@@ -12,6 +12,10 @@
 ///
 ///  * A rule may need two lines, so a formula's distance (its step count) is
 ///    one more than the step counts of all the lines it uses added together.
+///    A step that several of those lines share is counted once for each, so
+///    the count can be too high and a shorter proof can be passed over.
+///    Counting exactly would mean keeping many ways to reach every formula,
+///    which could take an enormous amount of memory.
 ///  * The score is the step count plus the formula's size. Few steps keep
 ///    proofs short, and short formulas lead to fewer dead ends. The first proof
 ///    found may not be the shortest, though (see `_enough`).

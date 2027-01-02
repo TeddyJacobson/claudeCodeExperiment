@@ -118,7 +118,8 @@ road to another formula.
 It differs from the textbook algorithm in a few ways:
 
 - A rule can need two lines, so a formula's step count is one more than the
-  step counts of all the lines it uses added together.
+  step counts of all the lines it uses added together. For example, if Q and R
+  each take 1 step, Q ∧ R takes 1 + 1 + 1 = 3.
 - Dijkstra's algorithm would score by steps alone. Adding the size means short
   formulas, which are the most useful, don't have to wait behind long ones.
 - So that long formulas still get a turn, pieces of the argument count as
@@ -126,8 +127,18 @@ It differs from the textbook algorithm in a few ways:
 - A short search backward from the conclusion comes first. Reaching any of
   the formulas it finds completes the proof.
 
-Because of the size, the first proof found may not be the shortest, so the
-search goes on for a while to look for a shorter one.
+The search goes on for a while after its first proof to look for a shorter one,
+but the proof it shows may still not be the shortest, mainly because:
+
+- **Size is part of the score.** A longer proof made of short formulas can be
+  found before a shorter proof made of long ones.
+- **Shared steps are counted more than once.** If R and S both come from Q,
+  the steps to reach Q count toward R and again toward S, so R ∧ S looks longer
+  than it is. The search may then prefer a proof that is actually longer.
+
+Counting shared steps exactly would mean remembering many different ways to
+reach every formula, not just the best one, which could take an enormous amount
+of memory.
 
 ## Project layout
 
